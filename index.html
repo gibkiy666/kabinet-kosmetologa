@@ -2798,7 +2798,7 @@ const _wLoad8=wLoad;wLoad=function(id){const m=WMAPS[id];if(m&&m.labels){if(!m._
 const _wPerson8=wPerson;
 const _wDraw8=wDraw;wDraw=function(now){_wDraw8(now);const pl=WS.pl;if(!pl||!WS.static||!WS.on)return;const cv=$('wld'),c=cv.getContext('2d'),Z=WS.zoom*WS.dpr;
   c.save();c.setTransform(Z,0,0,Z,cv.width/2-WS.cx*Z,cv.height/2-WS.cy*Z);c.globalAlpha=.4;try{_wPerson8(c,pl,now);}catch(e){}c.globalAlpha=1;
-  const [a,b]=iso(pl.fx+.5,pl.fy+.5);if(!(pl.bub&&pl.bub.until>WS.t)){c.fillStyle='#ffd25a';c.strokeStyle='#1f4f4b';c.lineWidth=1.5;const y=b-(pl.sit?84:96)+Math.sin(now/250)*2;c.beginPath();c.moveTo(a-6,y);c.lineTo(a+6,y);c.lineTo(a,y+8);c.closePath();c.fill();c.stroke();}
+  const [a,b]=iso(pl.fx+.5,pl.fy+.5);
   if(D.prof){const t=pShort();c.font='bold 10px sans-serif';c.textAlign='center';const w=c.measureText(t).width+10;c.fillStyle='rgba(31,111,104,.9)';c.beginPath();c.roundRect(a-w/2,b+6,w,14,7);c.fill();c.fillStyle='#fff';c.fillText(t,a,b+16);}
   c.restore();};
 const _wHud8=wHud;wHud=function(){_wHud8();if(!D.prof)return;const box=document.querySelector('#whud > div > div');if(box)box.insertAdjacentHTML('afterbegin',`<div style="font-size:12px;opacity:.95">👤 ${esc(pShort())} · ${esc(pTitle()||rank())}</div>`);};
@@ -2950,6 +2950,147 @@ const _wObjAct9=wObjAct;wObjAct=function(ch,x,y){if(ch==='M'&&(WS.id==='c1'||WS.
 if(!D.wv10){D.wv10=1;D.wOff=false;dSave();}
 const _dShow9=dShow;dShow=function(h){_dShow9(h);if(wOn()||$('wOnB'))return;const anchor=$('sNext')||$('dAch');if(!anchor)return;const card=document.querySelector('#ov .card');if(!card)return;
   card.insertAdjacentHTML('afterbegin','<div class="row" style="margin-bottom:6px"><button class="btn" id="wOnB">🚶 Включить живой мир (ходить врачом)</button></div>');$('wOnB').onclick=()=>{D.wOff=false;dSave();SND.tick();dHome();};};
+
+/* ================= ГОРОД между домом и центром ================= */
+WMAPS.city={name:'Город',rows:["###################","#YhYtQaQtJkJ.VVcVVt","#........g........t","#.................t","#.................t","#.................t","#..t..P..t..b..t..t","#..........g......t","ttttttttttttttttttt"],
+  zones:[[1,2,17,3,'#ddd6c8','#d3ccbd'],[1,4,17,5,'#6f767a','#697074'],[1,6,17,7,'#a9d18e','#9fc883']],
+  labels:[[2.5,2.2,'Дом'],[6.5,2.2,'Аптека'],[10.5,2.2,'Чайхана'],[15.5,2.2,'Центр · поликлиника'],[12.5,7.3,'Остановка']]};
+WOBJ.city={Y:['Дом',64,'#e9d3b4','#cdb08a','#b99a72'],Q:['Аптека',56,'#f4f7f6','#d3dedb','#c2cfcb'],J:['Чайхана',50,'#f1c486','#d9a35f','#c78f4c'],V:['Центр',84,'#d6ece8','#b4d3cd','#a2c4be'],
+  h:['Дверь домой',0],a:['Аптека',0],k:['Чайхана',0],c:['Вход в центр',0],t:['Дерево',0],P:['Скамейка',8,'#a9784f','#8a5f3c','#76502f'],b:['Остановка',0],g:['Клумба',8,'#8a5f3c','#6d4a2e','#5c3e26']};
+const _wBake10=wBake;wBake=function(id){if(id!=='city')return _wBake10(id);const m=WMAPS.city,rows=m.rows,H=rows.length,Wd=rows[0].length;const [minx]=iso(0,H),[maxx]=iso(Wd,0),[,maxy]=iso(Wd,H);
+  const pad=80,cw=maxx-minx+pad*2,ch=maxy+pad*2;const oc=document.createElement('canvas');oc.width=cw;oc.height=ch;const c=oc.getContext('2d');const ox=-minx+pad,oy=pad;
+  const zone=(x,y)=>m.zones.find(z=>x>=z[0]&&x<=z[2]&&y>=z[1]&&y<=z[3]);const wet=D.wx==='rain',snow=D.wx==='snow';
+  for(let y=0;y<H;y++)for(let x=0;x<Wd;x++){if(y===0||x===0)continue;const z=zone(x,y);let col=z?((x+y)%2?z[4]:z[5]):'#9fc883';if(snow&&(!z||z[4]==='#a9d18e'))col=(x+y)%2?'#eef3f6':'#e4ebef';
+    const p=[iso(x,y),iso(x+1,y),iso(x+1,y+1),iso(x,y+1)];c.fillStyle=col;c.beginPath();p.forEach(([a,b],i)=>i?c.lineTo(a+ox,b+oy):c.moveTo(a+ox,b+oy));c.closePath();c.fill();
+    if(wet&&z&&z[4]==='#6f767a'&&(x*7+y)%5===0){c.fillStyle='rgba(160,190,210,.35)';const [a,b]=iso(x+.5,y+.5);c.beginPath();c.ellipse(a+ox,b+oy,12,4,0,0,7);c.fill();}}
+  c.strokeStyle='#f3f3f3';c.lineWidth=2;c.setLineDash([10,10]);const [a1,b1]=iso(1,5),[a2,b2]=iso(18,5);c.beginPath();c.moveTo(a1+ox,b1+oy);c.lineTo(a2+ox,b2+oy);c.stroke();c.setLineDash([]);
+  return {cv:oc,ox,oy};};
+const _wDrawObj10=wDrawObj;wDrawObj=function(c,ch,x,y,now){if(WS.id!=='city')return _wDrawObj10(c,ch,x,y,now);const o=WOBJ.city[ch];if(!o)return;const [cx,cy]=iso(x+.5,y+.5);
+  if('hakc'.includes(ch)){const col={h:'#c98f5a',a:'#5fb38a',k:'#c0703a',c:'#2f8f85'}[ch],bh={h:64,a:56,k:50,c:84}[ch],top={h:'#e9d3b4',a:'#f4f7f6',k:'#f1c486',c:'#d6ece8'}[ch];
+    wBox(c,x,y,bh,top,{h:'#cdb08a',a:'#d3dedb',k:'#d9a35f',c:'#b4d3cd'}[ch],{h:'#b99a72',a:'#c2cfcb',k:'#c78f4c',c:'#a2c4be'}[ch],.08);
+    c.fillStyle=col;c.fillRect(cx-10,cy-40,20,34);c.fillStyle='#ffd27a';c.beginPath();c.arc(cx+5,cy-22,2,0,7);c.fill();
+    if(ch==='a'){c.fillStyle='#2fa36b';c.fillRect(cx-3,cy-bh-2,6,16);c.fillRect(cx-8,cy-bh+3,16,6);}
+    if(ch==='c'){c.fillStyle='#fff';c.fillRect(cx-11,cy-bh-4,22,22);c.fillStyle='#d0504a';c.fillRect(cx-2,cy-bh,4,14);c.fillRect(cx-7,cy-bh+5,14,4);}
+    if(ch==='k'){c.fillStyle='#7a3b1a';c.font='bold 8px sans-serif';c.textAlign='center';c.fillText('ЧАЙХАНА',cx,cy-bh+12);}return;}
+  if(ch==='t'){c.fillStyle='#7a5434';c.fillRect(cx-3,cy-26,6,24);c.fillStyle=D.wx==='snow'?'#dfe9ee':'#4f9e5a';c.beginPath();c.arc(cx,cy-38,15,0,7);c.arc(cx-9,cy-30,10,0,7);c.arc(cx+9,cy-30,10,0,7);c.fill();return;}
+  if(ch==='b'){c.fillStyle='#4a5a62';c.fillRect(cx-16,cy-40,3,38);c.fillRect(cx+13,cy-40,3,38);c.fillStyle='rgba(160,210,230,.7)';c.fillRect(cx-16,cy-44,32,6);c.fillStyle='#f0b429';c.beginPath();c.arc(cx-15,cy-52,6,0,7);c.fill();c.fillStyle='#333';c.font='bold 7px sans-serif';c.textAlign='center';c.fillText('А',cx-15,cy-50);return;}
+  _wDrawObj10(c,ch,x,y,now);};
+const _wDraw10=wDraw;wDraw=function(now){_wDraw10(now);if(WS.id!=='city'||!WS.on)return;const cv=$('wld'),c=cv.getContext('2d'),Z=WS.zoom*WS.dpr;c.save();c.setTransform(Z,0,0,Z,cv.width/2-WS.cx*Z,cv.height/2-WS.cy*Z);
+  for(const [lane,sp,col,off] of [[4.3,2.2,'#d0504a',0],[5.3,-1.6,'#5b8def',7]]){let fx=((now/1000*sp+off)%22+22)%22-2;const [a,b]=iso(fx,lane);c.fillStyle='rgba(0,0,0,.2)';c.beginPath();c.ellipse(a,b+4,20,7,0,0,7);c.fill();
+    c.fillStyle=col;c.beginPath();c.roundRect(a-18,b-14,36,16,5);c.fill();c.fillStyle='#cfe8f5';c.fillRect(a-9,b-20,18,7);c.fillStyle='#222';c.beginPath();c.arc(a-10,b+2,4,0,7);c.arc(a+10,b+2,4,0,7);c.fill();}
+  c.restore();};
+function cityGoCenter(){const forced=isWork()&&D.mood<=5,block=D.stage==='res'&&D.ct&&D.ct.block;
+  if(isWork()&&!forced&&!block&&!(D.stage==='res'&&D.day>=29&&D.xp>=600&&D.day>=D.examAt&&ctOwe()<=0)&&!(D.stage==='poly'&&D.money+D.savings>=ECON.clinicNeed&&D.rep>=65)){WS.fade=1;setTimeout(()=>startShift(D.stage==='clinic'?'clinic':'work'),250);}else wCards();}
+function wCity(spawn){wLoad('city');const [sx,sy]=spawn||[2,2];WS.pl=wMk({role:'pl',fx:sx,fy:sy,emo:D.energy<25?'tired':'calm',dir:1});const [a,b]=iso(sx,sy);WS.cx=a;WS.cy=b;
+  const L=()=>({tone:pick([[244,212,186],[226,180,148],[205,156,120],[170,120,90]]),cloth:pick(['#e07a5f','#81b29a','#f2cc8f','#3d405b','#9b5de5','#4ea8de']),hair:pick(['#1b1b1b','#4a2f1f','#8a5a2b','#d9b26a']),f:Math.random()<.5});
+  const lines=['Доброе утро!','Опять пробки…','Говорят, сегодня дождь.','Доктор, а у меня родинка — посмотрите потом?','Плов сегодня отличный!','Автобус опаздывает.'];
+  WS.npc=[0,1,2,3].map(i=>{const n=wMk({role:'walker',look:L(),fx:[5,9,13,7][i],fy:[3,2,6,7][i],sp:1.4,wander:i<2?[1,2,17,3]:[1,6,17,7]});n.act={l:'Поговорить',f:()=>wSay(n,pick(lines),2.6)};return n;});
+  if(D.prof)WS.npc[0].bub={t:pick([`Здравствуйте, ${pAddr()}!`,'Доброе утро!']),until:WS.t+3};
+  wShow();wSay(WS.pl,isWork()?'На работу! Центр — справа.':'Выходной в городе.',2.6);}
+const _wObjAct10=wObjAct;wObjAct=function(ch,x,y){
+  if(WS.id==='home'&&ch==='D'&&D.phase!=='evening')return {l:'Выйти на улицу',f:()=>{WS.fade=1;SND.tick();wCity([2,2]);}};
+  if(WS.id!=='city')return _wObjAct10(ch,x,y);
+  if(ch==='h')return {l:'Домой',f:()=>{WS.fade=1;wHome();}};
+  if(ch==='c')return {l:D.stage==='clinic'?'В свою клинику':'Войти в центр',f:cityGoCenter};
+  if(ch==='b')return {l:'Автобус (−💰2)',f:()=>{if(D.money<2){wSay(WS.pl,'Нет мелочи, пойду пешком.',2);return;}D.money-=2;D.energy+=2;dSave();wHud();wSay(WS.pl,'Доехал быстро!',1.6);setTimeout(cityGoCenter,700);}};
+  if(ch==='a')return {l:'Аптека',f:()=>{wHide();cityPharm();}};
+  if(ch==='k')return {l:'Чайхана: зелёный чай и самса (−💰10)',f:()=>{if(D.cafeDay===D.day){wSay(WS.pl,'Сегодня уже заходил.',2);return;}if(D.money<10){wSay(WS.pl,'Денег нет…',2);return;}
+    D.cafeDay=D.day;D.money-=10;D.energy+=10;D.mood+=6;dClamp();dSave();wHud();wSay(WS.pl,'Горячая самса — то что надо!',2.4);SND.ok();}};
+  if(ch==='P')return {l:'Посидеть на скамейке',f:()=>{if(D.benchDay!==D.day){D.benchDay=D.day;D.mood+=3;dClamp();dSave();wHud();}wSay(WS.pl,D.wx==='rain'?'Мокро, но спокойно.':'Хорошо на свежем воздухе.',2.2);}};
+  if(ch==='t')return {l:'Дерево',f:()=>wSay(WS.pl,'Платаны у нас красивые.',1.8)};
+  return null;};
+function cityPharm(){const paid=D.phDay===D.day,q=NTASK[Math.floor(Math.random()*NTASK.length)],ord=q[1].map((x,i)=>i).sort(()=>Math.random()-.5);
+  dShow(`<div class="card"><h2>💊 Аптека</h2><p class="small">Фармацевт узнала, что вы медик, и просит совета для покупателя.</p><div class="client">«${q[0]}»</div>
+   ${ord.map(i=>`<button class="pbtn" data-ph="${i}">${q[1][i]}</button>`).join('')}
+   <div class="row"><button class="btn alt" id="phS" ${D.money<6?'disabled':''}>🍫 Перекус (−💰6, +6 ⚡)</button><button class="btn alt" id="phB">🚶 На улицу</button></div></div>`);
+  $('phB').onclick=()=>wCity([6,2]);$('phS').onclick=()=>{D.money-=6;D.energy+=6;dClamp();dSave();toast('+6 энергии','good',1000);$('phS').disabled=true;};
+  for(const b of document.querySelectorAll('#ov [data-ph]'))b.onclick=()=>{const ok=+b.dataset.ph===q[2];if(ok&&!paid){D.xp+=4;D.rep+=1;D.phDay=D.day;}ok?SND.ok():SND.bad();dClamp();dSave();
+    dShow(`<div class="card"><h2>${ok?'✓ Верно':'✗ Неверно'}</h2><p>Правильно: <b>${q[1][q[2]]}</b></p><p class="small">${q[3]}</p><p class="small">Источник: ${q[4]}</p>${ok&&!paid?'<p>+4 опыта, +1 репутация.</p>':''}<div class="row"><button class="btn" id="phB">🚶 На улицу</button></div></div>`);$('phB').onclick=()=>wCity([6,2]);};}
+const _wTip10=wTipText;wTipText=function(){if(WS.id==='city')return isWork()?'Город. Центр справа (вход с красным крестом), остановка внизу. Аптека и чайхана по пути.':'Выходной: загляните в чайхану или вернитесь домой.';return _wTip10();};
+const _wHud10=wHud;wHud=function(){_wHud10();if(WS.id==='home'){const t=$('wTip');if(t&&D.phase!=='evening')t.textContent='Дверь ведёт на улицу. Оттуда — в центр, аптеку, чайхану.';}};
+
+/* ================= ДЕЖУРСТВО В СТАЦИОНАРЕ (2 этаж) ================= */
+/* [палата-диагноз, жалоба/ситуация, вопрос, варианты, № верного, пояснение, источник] — по протоколам РСНПМЦДВиК */
+const WARD=[
+ ['Пузырчатка (поступила вечером)','Вялые пузыри на туловище, болезненные эрозии во рту.','Какой клинический симптом проверить у постели?',['Симптом Никольского','Феномен Кёбнера','Симптом Ауспитца','Дермографизм'],0,'Симптом Никольского — клиническое проявление акантолиза; при пузырчатке положительный в очагах и на видимо здоровой коже. Подтверждение — цитология мазков-отпечатков на акантолитические клетки.','КП «Пузырчатка», РСНПМЦДВиК'],
+ ['Пузырчатка, тяжёлая форма','Распространённые эрозии, лечение начинают сегодня.','Начальная доза преднизолона внутрь при умеренной и тяжёлой форме?',['1–1,5 мг/кг в сутки','0,1 мг/кг в сутки','5 мг в сутки независимо от веса','3 мг/кг в сутки'],0,'Начальная доза 0,5–1,5 мг/кг в день: лёгкая форма — 0,5–1, умеренная и тяжёлая — 1–1,5 мг/кг в день.','КП «Пузырчатка», РСНПМЦДВиК'],
+ ['Пузырчатка, на поддерживающей дозе','Ночью пациентка говорит: «Мне лучше, завтра брошу таблетки».','Что ответить?',['Резко отменять нельзя: дозу снижают медленно, по схеме','Хорошо, можно сразу отменить','Пусть пьёт через день по желанию','Заменить таблетки мазью'],0,'Снижение дозы системных ГКС при пузырчатке очень медленное: на этапе с 20 мг в сутки за 8 недель отменяется ¼ таблетки — так избегают рецидива.','КП «Пузырчатка», РСНПМЦДВиК'],
+ ['Буллёзный пемфигоид, 78 лет','Напряжённые пузыри на бёдрах и животе, сильный зуд.','Доза системного преднизолона по протоколу?',['0,5–0,75 мг/кг массы тела','2 мг/кг массы тела','1,5–2 мг/кг массы тела','Системные ГКС противопоказаны всегда'],0,'Преднизолон 0,5–0,75 мг/кг: ниже 0,5 эффективность часто недостаточна, выше 0,75 — не повышает эффективность. Альтернатива — клобетазол 0,05% крем 2 раза в сутки на всю поверхность тела.','КП «Буллёзный пемфигоид», РСНПМЦДВиК'],
+ ['Псориатическая эритродермия','Кожа ярко-красная почти целиком, температура 38,8 °C, озноб.','Что чаще всего провоцирует эритродермию при псориазе?',['Излишне раздражающее местное лечение, УФО, инсоляция','Эмоленты','Витамин D в пище','Ношение хлопковой одежды'],0,'Псориатическая эритродермия чаще развивается из-за излишне раздражающего местного лечения или других неблагоприятных местных влияний (УФО, инсоляция). Общее состояние резко нарушено, лихорадка 38–39 °C, увеличены лимфоузлы.','КП «Псориаз», РСНПМЦДВиК'],
+ ['Многоформная экссудативная эритема','Мишеневидные высыпания на ладонях, эрозии во рту, губы в корках.','Что обязательно выяснить в анамнезе?',['Был ли герпес на губах и какие лекарства принимал недавно','Есть ли кошка','Какой у него рост','Сколько пьёт кофе'],0,'МЭЭ может быть спровоцирована инфекциями (например, вирусом простого герпеса) или приёмом лекарств. Тяжёлая форма с поражением слизистых — показание к госпитализации.','КП «Многоформная экссудативная эритема», РСНПМЦДВиК'],
+ ['Пузырчатка, первые сутки','Медсестра спрашивает, зачем брать мазок-отпечаток со дна свежей эрозии.','Что ищут в мазке-отпечатке?',['Акантолитические клетки','Грибковый мицелий','Чесоточного клеща','Гонококки'],0,'Цитологическое исследование мазков-отпечатков на акантолитические клетки — важный (хотя и не патогномоничный) признак пузырчатки.','КП «Пузырчатка», РСНПМЦДВиК']];
+const BEDS=[[4,1],[9,1],[14,1],[19,1],[6,3],[11,3],[16,3]];
+function wardStart(){const ids=WARD.map((x,i)=>i).sort(()=>Math.random()-.5).slice(0,4);const list=ids.map((w,j)=>{const f=Math.random()<.5;return {type:'ward',w,name:pick(f?NM_F:NM_M),sex:f?'f':'m',age:w===3?78:Math.round(rnd(28,66)),bed:BEDS[j*2%BEDS.length]};});
+  D.shift={kind:'ward',list,i:0,done:[],scores:[],bonus:0,earned:0};D.phase='shift';D.energy-=10;D.mood-=3;D.msg='';dSave();dShiftHub();}
+const _startShift11=startShift;startShift=function(kind){if(kind==='duty'&&D.stage!=='clinic'&&['res','doc'].includes(pRole()))return wardStart();return _startShift11(kind);};
+function wardTask(i,back){const sh=D.shift,p=sh.list[i],t=WARD[p.w],ord=t[3].map((x,k)=>k).sort(()=>Math.random()-.5);
+  dShow(`<div class="card"><h2>🛏 Палата · ${t[0]}</h2><p class="small">Ночное дежурство · ${WD[wd()]}</p><div class="client"><div>${p.sex==='f'?'👩':'👨'} <b>${p.name}, ${p.age}</b></div><div style="margin-top:4px">${t[1]}</div></div><p><b>${t[2]}</b></p>
+   ${ord.map(k=>`<button class="pbtn" data-wd="${k}">${t[3][k]}</button>`).join('')}</div>`);
+  for(const b of document.querySelectorAll('#ov [data-wd]'))b.onclick=()=>{const ok=+b.dataset.wd===t[4];sh.done.push(i);sh.scores[i]=ok?100:30;if(ok){D.xp+=12;D.rep+=1;SND.ok();}else{D.mood-=3;SND.bad();}D.energy-=6;dClamp();dSave();
+    dShow(`<div class="card"><h2>${ok?'✓ Верно':'✗ Неверно'}</h2><p>Правильно: <b>${t[3][t[4]]}</b></p><p class="small">${t[5]}</p><p class="small">Источник: ${t[6]}</p><div class="row"><button class="btn" id="wdN">${sh.done.length<sh.list.length?'Дальше по палатам →':'Сдать дежурство'}</button></div></div>`);
+    $('wdN').onclick=()=>sh.done.length<sh.list.length?dShiftHub():wardEnd();};}
+function wardEnd(){const sh=D.shift,ok=sh.scores.filter(s=>s===100).length,n=sh.list.length;D.money+=ECON.duty;D.energy-=12;D.stats.ward=(D.stats.ward||0)+1;
+  const lines=[`Оплата дежурства 💰${ECON.duty} — сразу на руки.`,`Верно решено: ${ok} из ${n}.`];if(ok===n){D.mood+=4;lines.push('Заведующий утром похвалил за дежурство.');}
+  D.shift=null;D.phase='evening';D.msg=lines.join(' ');dClamp();dSave();
+  dShow(`<div class="card"><h2>Дежурство сдано</h2><div class="stars">${ok===n?'★★★':ok>=n-1?'★★☆':ok?'★☆☆':'☆☆☆'}</div><p>${lines.join('<br>')}</p>${dStats()}<div class="row"><button class="btn" id="eOk">Домой →</button></div></div>`);$('eOk').onclick=()=>{D.msg='';dHome();};}
+function wardCard(){const sh=D.shift;dTop();
+  dShow(`<div class="card"><h1>🌙 Дежурство в стационаре</h1><p class="small">2 этаж · ${WD[wd()]}, день ${D.day}</p>${dStats()}<p>Обойдите палаты: медсестра передала ${sh.list.length} пациентов.</p>
+   ${sh.list.map((p,i)=>sh.done.includes(i)?`<div class="client small">✓ ${p.name} · ${WARD[p.w][0]}</div>`:btn('wd'+i,'🛏 '+p.name+', '+p.age,WARD[p.w][0])).join('')}<div class="row"><button class="btn alt" id="sM">☰ Меню</button></div></div>`);
+  sh.list.forEach((p,i)=>{if($('wd'+i))$('wd'+i).onclick=()=>{SND.tick();wardTask(i,wardCard);};});$('sM').onclick=menu;}
+function wWard(){const sh=D.shift;const key='ward:'+D.day;if(WS.shKey!==key||!WS.fl){WS.shKey=key;WS.fl={c1:[],c2:[]};WS.work='c2';
+    wMkStaff('c2',{role:'nurse',look:{tone:[226,180,148],cloth:'#7cc7e8',hair:'#2a1d16',f:true},fx:12,fy:6,wander:[2,6,23,7],sp:1.2,act:{l:'Дежурная медсестра',f:()=>{const n=WS.npc.find(x=>x.role==='nurse');const left=sh.list.length-sh.done.length;if(n)wSay(n,left?`Доктор, вас ждут ещё ${left} пациента в палатах.`:'Всё спокойно, можно сдавать дежурство.',3);}}});
+    WS.pl=wMk({role:'pl',fx:2,fy:6,dir:1,emo:D.energy<25?'tired':'calm'});wSwitch('c2');}
+  else{WS.npc=WS.fl.c2;if(WS.id!=='c2')wSwitch('c2');else wShow();}
+  WS.fl.c2=WS.fl.c2.filter(n=>n.role!=='wardpat');
+  sh.list.forEach((p,i)=>{const n=wMk({role:'wardpat',look:{tone:pick([[244,212,186],[226,180,148],[205,156,120]]),cloth:'#cfe3f2',hair:pick(['#1b1b1b','#4a2f1f','#9a9a9a']),f:p.sex==='f',old:p.age>60},fx:p.bed[0],fy:p.bed[1]+1,sit:1,dir:-1,emo:sh.done.includes(i)?'calm':'worry'});
+    if(!sh.done.includes(i)){n.act={l:'Осмотреть: '+p.name,f:()=>{wHide();wardTask(i);}};n.bub={t:pick(['Доктор, можно вас?','Мне плохо…','Не спится…']),until:WS.t+3};}WS.fl.c2.push(n);});
+  WS.npc=WS.fl.c2;if(!sh.done.length)wSay(WS.pl,'Ночное дежурство. Обход палат.',2.5);else if(sh.done.length>=sh.list.length)wardEnd();}
+const _dShiftHub11=dShiftHub;dShiftHub=function(){if(D.shift&&D.shift.kind==='ward'){if(D.shift.done.length>=D.shift.list.length)return wardEnd();return wOn()?wWard():wardCard();}return _dShiftHub11();};
+const _wCards11=wCards;wCards=function(){if(D.phase==='shift'&&D.shift&&D.shift.kind==='ward'){wHide();wardCard();wAddBack();return;}_wCards11();};
+const _wTip11=wTipText;wTipText=function(){if(D.shift&&D.shift.kind==='ward'&&(WS.id==='c2'||WS.id==='c1')){const l=D.shift.list.length-D.shift.done.length;return `🌙 Дежурство: подойдите к пациентам у коек (осталось ${l}).`;}return _wTip11();};
+const _wInvite11=wInvite;wInvite=function(){if(D.shift&&D.shift.kind==='ward'){wSay(WS.pl,'Сейчас дежурство — иду по палатам.',2);return;}_wInvite11();};
+const _wDraw11=wDraw;wDraw=function(now){_wDraw11(now);if(!(D.shift&&D.shift.kind==='ward'&&WS.on&&(WS.id==='c2'||WS.id==='c1')))return;const cv=$('wld'),c=cv.getContext('2d');c.save();c.setTransform(1,0,0,1,0,0);c.fillStyle='rgba(15,25,70,.28)';c.fillRect(0,0,cv.width,cv.height);c.restore();};
+/* текст кнопки дежурства */
+const _dShow11=dShow;dShow=function(h){_dShow11(h);const b=$('dDuty');if(b&&D.stage!=='clinic'&&['res','doc'].includes(pRole())&&!b.dataset.w){b.dataset.w=1;b.innerHTML=`<b>🌙 Дежурство в стационаре</b>Ночь на 2 этаже: обход палат — пузырчатка, пемфигоид, эритродермия, МЭЭ. Оплата 💰${ECON.duty} сразу.`;}};
+
+/* ================= ДЖОЙСТИК И ЗВУКИ ШАГОВ ================= */
+const JOYS={on:false,id:null,cx:0,cy:0,dir:null};
+function joyTouch(){return matchMedia('(pointer:coarse)').matches||'ontouchstart' in window;}
+function joyMount(){if(!$('whud')||$('joy')||!joyTouch()||D.joyOff)return;
+  $('whud').insertAdjacentHTML('beforeend',`<div id="joy" style="position:absolute;left:14px;bottom:78px;width:112px;height:112px;border-radius:50%;background:rgba(14,36,34,.35);border:2px solid rgba(255,255,255,.35);pointer-events:auto;touch-action:none">
+   <div id="joyK" style="position:absolute;left:36px;top:36px;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.75);box-shadow:0 2px 8px rgba(0,0,0,.3)"></div></div>`);
+  const el=$('joy'),k=$('joyK');
+  const set=d=>{for(const c of ['w','a','s','d'])delete WS.keys[c];if(d)WS.keys[d]=1;JOYS.dir=d;};
+  const move=e=>{const r=el.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let jx=e.clientX-cx,jy=e.clientY-cy;const L=Math.hypot(jx,jy),M=40;if(L>M){jx=jx/L*M;jy=jy/L*M;}
+    k.style.left=(36+jx)+'px';k.style.top=(36+jy)+'px';if(L<12){set(null);return;}const gx=jx+jy*2,gy=jy*2-jx;set(Math.abs(gx)>Math.abs(gy)?(gx>0?'d':'a'):(gy>0?'s':'w'));};
+  el.addEventListener('pointerdown',e=>{JOYS.id=e.pointerId;el.setPointerCapture(e.pointerId);move(e);e.stopPropagation();});
+  el.addEventListener('pointermove',e=>{if(JOYS.id===e.pointerId)move(e);});
+  const end=e=>{if(JOYS.id!==e.pointerId)return;JOYS.id=null;set(null);k.style.left='36px';k.style.top='36px';};el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);}
+const _wHud12=wHud;wHud=function(){if(JOYS.id!=null){JOYS.id=null;for(const c of ['w','a','s','d'])delete WS.keys[c];}_wHud12();joyMount();};
+const _wHide12=wHide;wHide=function(){for(const c of ['w','a','s','d'])delete WS.keys[c];_wHide12();};
+/* шаги: короткий мягкий шум, разный на улице и в помещении */
+let stepT=0,stepAlt=0;
+const _wStep12=wStep;wStep=function(dt,now){_wStep12(dt,now);const pl=WS.pl;if(!pl||!pl.moving||D.stepOff){stepT=0;return;}stepT-=dt;
+  if(stepT<=0){stepT=.3;stepAlt^=1;try{const out=WS.id==='city';noise(.035,out?.035:.025,out?(stepAlt?700:820):(stepAlt?1300:1500));}catch(e){}}};
+/* переключатели в меню */
+const _menu12=menu;menu=function(){_menu12();const a=$('mWT');if(!a)return;a.insertAdjacentHTML('afterend',`<br><a href="#" id="mJoy" style="color:#1f6f68">Джойстик на телефоне: ${D.joyOff?'выкл':'вкл'}</a> · <a href="#" id="mStep" style="color:#1f6f68">Звук шагов: ${D.stepOff?'выкл':'вкл'}</a>`);
+  $('mJoy').onclick=e=>{e.preventDefault();D.joyOff=!D.joyOff;dSave();menu();};$('mStep').onclick=e=>{e.preventDefault();D.stepOff=!D.stepOff;dSave();menu();};};
+
+/* ================= ПАЦИЕНТЫ С ДВУМЯ ДИАГНОЗАМИ ================= */
+/* При ИППП и чесотке протоколы требуют скрининг на сифилис. Иногда он оказывается положительным: скрытый сифилис (А51.5/А52.8) как сопутствующий диагноз. */
+const COMBO_BASE=['scab','gono','cond'];
+const _newPat13=newPat;newPat=function(cid){const p=_newPat13(cid);if(COMBO_BASE.includes(cid)&&DCASES[cid]&&Math.random()<.3)p.co='lsyph';return p;};
+function comboCase(t){const c=JSON.parse(JSON.stringify(t));
+  if(!c.hx.some(q=>/половой контакт|половые связи/i.test(q[0])))c.hx.push(['Были ли случайные половые связи за последний год?','Да, были, без презерватива. Сыпи, язвочек не замечал(а).',1]);
+  c.labs.req=[...new Set([...c.labs.req,'rpr','trep'])];c.labs.ok=c.labs.ok.filter(k=>k!=='rpr'&&k!=='trep');c.labs.res=Object.assign({},c.labs.res,{rpr:'ПОЛОЖИТЕЛЬНО, титр 1:8',trep:'ПОЛОЖИТЕЛЬНО'});
+  c.tx.push(['Сопутствующий скрытый сифилис: подтвердить, лечить по протоколу «Сифилис», обследовать половых партнёров','core'],
+    ['Положительную серологию не учитывать — жалоб на сифилис нет','bad','Положительный скрининг вместе с положительным трепонемным тестом без клинических проявлений — это скрытый сифилис: нужны лечение и обследование партнёров.']);
+  c.why=c.why+' <b>Сопутствующий диагноз:</b> скрытый сифилис — скрининг на сифилис (РМП/RPR) и подтверждающий трепонемный тест положительны. По протоколам «Чесотка», «Гонорея» и других ИППП скрининг на сифилис обязателен.';
+  c.ref=Object.assign({},c.ref,{s:c.ref.s+'; КП «Сифилис», РСНПМЦДВиК'});return c;}
+const _apStart13=apStart;apStart=function(p){if(p.co!=='lsyph')return _apStart13(p);const orig=DCASES[p.cid];DCASES[p.cid]=comboCase(orig);try{_apStart13(p);}finally{DCASES[p.cid]=orig;}};
+/* итог: отметка о второй находке */
+const _apEnd13=apEnd;apEnd=function(){const co=A&&A.p&&A.p.co==='lsyph',got=co&&A.labs.includes('rpr');_apEnd13();if(!co)return;D.stats.combo=(D.stats.combo||0)+1;if(got)D.stats.comboOk=(D.stats.comboOk||0)+1;
+  const card=document.querySelector('#ov .card h2');if(card)card.insertAdjacentHTML('afterend',`<div class="client" style="border-color:#f0b429"><b>🧩 Два диагноза у одного пациента.</b> ${got?'Вы назначили скрининг на сифилис и нашли вторую болезнь — так и работает внимательный врач.':'Скрининг на сифилис не назначен — вторая болезнь осталась бы незамеченной.'}</div>`);};
 
 
 </script>

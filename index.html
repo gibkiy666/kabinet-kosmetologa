@@ -2735,6 +2735,155 @@ const _wTip7=wTipText;wTipText=function(){if((WS.id==='c1'||WS.id==='c2')&&D.shi
 const _wHud7=wHud;wHud=function(){_wHud7();if(WS.id==='c1'||WS.id==='c2'){const t=$('wTip');if(t)t.insertAdjacentHTML('beforebegin',`<div style="font-size:12px">🏥 Центр · ${WMAPS[WS.id].name}</div>`);}};
 menu();
 
+/* ================= ПРОФИЛЬ ИГРОКА: имя, фамилия, должность ================= */
+const ROLES={
+ res:{t:'Ординатор-дерматовенеролог',d:'Ординатура по контракту: смены во 2-м этаже (1-е отделение), без зарплаты, аттестация → врач.'},
+ doc:{t:'Врач-дерматовенеролог',d:'Сразу работа в поликлинике на 1-м этаже: приём, зарплата по пятницам, дальше — своя клиника.'},
+ cosm:{t:'Врач-косметолог',d:'Смены в кабинете косметологии центра: клиентки по записи, 70% выручки ваши.'},
+ nurse:{t:'Медсестра / медбрат',d:'Процедурный кабинет: инъекции, обработка, дезинфекция, памятки пациентам. Оклад за смену.'},
+ other:{t:'Другой медработник',d:'Фельдшер, лаборант и т.п.: помощь в процедурном кабинете. Должность впишете сами.'}};
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function pRole(){return D.prof?D.prof.role:(D.stage==='res'?'res':'doc');}
+function pShort(){const p=D.prof;if(!p)return '';return p.ln?`${p.ln} ${p.fn?p.fn[0]+'.':''}`:p.fn;}
+function pFull(){const p=D.prof;return p?`${p.fn} ${p.ln}`.trim():'';}
+function pTitle(){const p=D.prof,r=pRole();if(r==='nurse')return D.av&&D.av.f||(p&&p.f)?'Медсестра':'Медбрат';if(r==='other')return (p&&p.title)||'Медработник';if(r==='cosm')return 'Врач-косметолог';return null;}
+function pAddr(){const r=pRole(),p=D.prof;if(!p)return 'доктор';if(r==='nurse'||r==='other')return p.fn;return 'доктор '+p.ln;}
+function pSync(){const r=pRole();STAGES.poly=r==='nurse'||r==='other'?'Процедурный кабинет':r==='cosm'?'Косметология центра':'Врач поликлиники';}
+function pIsNew(){return D.day===1&&!D.stats.pat&&D.stage==='res'&&!(D.ct&&D.ct.paid);}
+function profScreen(back,edit){const p=D.prof||(()=>{try{return JSON.parse(localStorage.getItem('kd_prof_last')||'null');}catch(e){return null;}})()||{fn:'',ln:'',f:false,role:'res',title:''};
+  const fresh=!D.prof&&pIsNew(),lock=!fresh;let role=lock?pRole():p.role||'res',f=D.av?!!D.av.f:!!p.f;
+  const draw=()=>{dShow(`<div class="card"><h1>👤 ${edit?'Профиль':'Кто вы?'}</h1><p class="small">${edit?'Имя видно в мире: табличка на кабинете, обращения пациентов и мамы.':'Перед началом игры представьтесь. Имя будет на табличке кабинета, пациенты и мама будут обращаться к вам по имени.'}</p>
+   <label class="small"><b>Имя</b></label><input id="pfFn" maxlength="24" value="${esc(p.fn)}" placeholder="Например, Шахзод" style="width:100%;font-size:16px;padding:10px;border:2px solid #d5e6e3;border-radius:10px;margin:4px 0 8px;box-sizing:border-box">
+   <label class="small"><b>Фамилия</b></label><input id="pfLn" maxlength="28" value="${esc(p.ln)}" placeholder="Например, Каримов" style="width:100%;font-size:16px;padding:10px;border:2px solid #d5e6e3;border-radius:10px;margin:4px 0 8px;box-sizing:border-box">
+   <p style="margin:6px 0 4px"><b>Пол</b> <span class="small">(для обращений; внешность настроите дальше)</span></p><div class="row"><button class="btn ${!f?'':'alt'}" data-pf="0">Мужской</button><button class="btn ${f?'':'alt'}" data-pf="1">Женский</button></div>
+   <p style="margin:10px 0 4px"><b>Должность</b></p>${lock?`<div class="client"><b>${esc(pTitle()||ROLES[role].t)}</b><div class="small">Должность меняется только с новой игрой (☰ Меню → «Начать жизнь дерматолога заново»). Ваш прогресс сохранён.</div></div>`:
+     Object.entries(ROLES).map(([k,r])=>`<button class="pbtn" data-pr="${k}" style="${role===k?'border-color:#1f8f85;background:#e7f6f3':''}"><b>${role===k?'✓ ':''}${r.t}</b>${r.d}</button>`).join('')}
+   ${!lock&&role==='other'?`<input id="pfTt" maxlength="30" value="${esc(p.title||'')}" placeholder="Ваша должность: фельдшер, лаборант…" style="width:100%;font-size:16px;padding:10px;border:2px solid #d5e6e3;border-radius:10px;margin:4px 0 8px;box-sizing:border-box">`:''}
+   <div class="row" style="margin-top:10px">${edit?'<button class="btn alt" id="pfX">Отмена</button>':''}<button class="btn" id="pfOk">${edit?'Сохранить':lock?'Продолжить игру →':'Начать игру →'}</button></div></div>`);
+   const keep=()=>{p.fn=$('pfFn').value;p.ln=$('pfLn').value;if($('pfTt'))p.title=$('pfTt').value;};
+   for(const b of document.querySelectorAll('#ov [data-pf]'))b.onclick=()=>{keep();f=!!+b.dataset.pf;SND.tick();draw();};
+   for(const b of document.querySelectorAll('#ov [data-pr]'))b.onclick=()=>{keep();role=b.dataset.pr;SND.tick();draw();};
+   if($('pfX'))$('pfX').onclick=back;
+   $('pfOk').onclick=()=>{keep();const fn=p.fn.trim().replace(/\s+/g,' '),ln=p.ln.trim().replace(/\s+/g,' ');if(!fn||!ln){toast('Впишите имя и фамилию','bad',1600);return;}
+     const nw={fn,ln,f,role,title:role==='other'?(p.title||'').trim()||'Медработник':''};const first=!D.prof;D.prof=nw;
+     if(D.av)D.av.f=f;try{localStorage.setItem('kd_prof_last',JSON.stringify(nw));}catch(e){}
+     if(first&&fresh)pApplyRole();pSync();dSave();SND.ok();
+     if(!D.av){D.av={f,tone:1,hair:0,coat:0,cap:role!=='cosm'};return avScreen(back);}back();};};
+  draw();}
+function pApplyRole(){const r=D.prof.role;if(r==='res')return;D.stage='poly';D.ct=Object.assign(ctNew(CT.sems),{done:true});
+  if(r==='doc'){D.xp=600;D.rep=55;D.msg=`Добро пожаловать, ${pAddr()}! Вы врач-дерматовенеролог поликлиники (1 этаж). Зарплата — по пятницам.`;}
+  else if(r==='cosm')D.msg=`Добро пожаловать! Вы врач-косметолог центра (1 этаж, кабинет косметологии).`;
+  else D.msg=`Добро пожаловать, ${D.prof.fn}! Ваше место — процедурный кабинет. Оклад 💰${NS_PAY} за смену, выплата по пятницам.`;}
+/* ----- вход в игру: сначала профиль ----- */
+const _dHome8=dHome;dHome=function(){if(!D.prof)return profScreen(()=>dHome());pSync();_dHome8();};
+const _rank8=rank;rank=function(){const t=pTitle();return t?t+(D.stage==='clinic'?' · своя клиника':''):_rank8();};
+const _dTop8=dTop;dTop=function(){_dTop8();if(D.prof)$('ptitle').textContent=pShort()+' · день '+D.day;};
+const _dStats8=dStats;dStats=function(){const h=_dStats8();return D.prof?h.replace('<div class="client">',`<div class="client"><div style="font-size:14px;margin-bottom:2px">👤 <b>${esc(pFull())}</b> · ${esc(pTitle()||rank())}</div>`):h;};
+/* ----- обращения по имени ----- */
+const nameIn=t=>{if(!D.prof||pRole()==='nurse'||pRole()==='other')return t;return t.replace(/([Дд])октор(?![а-яё])/,(m,d)=>d+'октор '+D.prof.ln);};
+const _roomSay8=roomSay;roomSay=function(who,txt,ms,dl){if(who==='pat'&&typeof txt==='string')txt=nameIn(txt);_roomSay8(who,txt,ms,dl);};
+const _wSay8=wSay;wSay=function(n,t,ms){if(n&&D.prof&&typeof t==='string'){if(n.role==='pat')t=nameIn(t);else if(n.role==='mom'&&!t.startsWith(D.prof.fn)&&Math.random()<.6)t=D.prof.fn+', '+t[0].toLowerCase()+t.slice(1);
+  else if(n.role==='nurse'&&/^Доктор/.test(t))t=nameIn(t);}_wSay8(n,t,ms);};
+const _apStart8=apStart;apStart=function(p){_apStart8(p);if(D.prof&&ROOM.pat){const cc=A.t.cc;ROOM.pat.onSit=()=>roomSay('pat',`Здравствуйте, ${pAddr()}! ${cc}`,7500);}};
+/* табличка на кабинете и имя над врачом */
+const _wLoad8=wLoad;wLoad=function(id){const m=WMAPS[id];if(m&&m.labels){if(!m._L0)m._L0=m.labels.map(x=>x.slice());m.labels=m._L0.map(x=>x.slice());
+  if(D.prof){const s=pShort(),r=pRole();
+   if(id==='c1'&&r==='doc'&&D.stage==='poly')m.labels[0][2]='Каб. врача · '+s;
+   if(id==='c1'&&r==='cosm')m.labels[1][2]='Косметолог · '+s;
+   if(id==='c2'&&r==='res')m.labels[4][2]='Ординаторская · '+s;
+   if(id==='c2'&&(r==='nurse'||r==='other'))m.labels[8][2]='Процедурный · '+s;
+   if(id==='home')m.labels=[[4.5,0.6,'🏠 '+D.prof.ln]];}}
+  _wLoad8(id);};
+/* врач всегда виден: поверх стен и мебели — полупрозрачный силуэт, стрелка и имя */
+const _wPerson8=wPerson;
+const _wDraw8=wDraw;wDraw=function(now){_wDraw8(now);const pl=WS.pl;if(!pl||!WS.static||!WS.on)return;const cv=$('wld'),c=cv.getContext('2d'),Z=WS.zoom*WS.dpr;
+  c.save();c.setTransform(Z,0,0,Z,cv.width/2-WS.cx*Z,cv.height/2-WS.cy*Z);c.globalAlpha=.4;try{_wPerson8(c,pl,now);}catch(e){}c.globalAlpha=1;
+  const [a,b]=iso(pl.fx+.5,pl.fy+.5);if(!(pl.bub&&pl.bub.until>WS.t)){c.fillStyle='#ffd25a';c.strokeStyle='#1f4f4b';c.lineWidth=1.5;const y=b-(pl.sit?84:96)+Math.sin(now/250)*2;c.beginPath();c.moveTo(a-6,y);c.lineTo(a+6,y);c.lineTo(a,y+8);c.closePath();c.fill();c.stroke();}
+  if(D.prof){const t=pShort();c.font='bold 10px sans-serif';c.textAlign='center';const w=c.measureText(t).width+10;c.fillStyle='rgba(31,111,104,.9)';c.beginPath();c.roundRect(a-w/2,b+6,w,14,7);c.fill();c.fillStyle='#fff';c.fillText(t,a,b+16);}
+  c.restore();};
+const _wHud8=wHud;wHud=function(){_wHud8();if(!D.prof)return;const box=document.querySelector('#whud > div > div');if(box)box.insertAdjacentHTML('afterbegin',`<div style="font-size:12px;opacity:.95">👤 ${esc(pShort())} · ${esc(pTitle()||rank())}</div>`);};
+/* ----- смена по должности ----- */
+const _workBtn8=workBtn;workBtn=function(){const r=pRole();if(D.stage==='poly'&&(r==='nurse'||r==='other'))return btn('dGo','💉 Смена в процедурном кабинете',`${NS_N} заданий по назначениям врачей: инъекции, обработка, дезинфекция, памятки. Оклад 💰${NS_PAY} + премия, выплата по пятницам.`);
+  if(D.stage==='poly'&&r==='cosm')return btn('dGo','💄 Смена в кабинете косметологии','Клиентки по записи (процедуры, как в «Кабинете косметолога»). Вам 70% выручки.');return _workBtn8();};
+const _startShift8=startShift;startShift=function(kind){const r=pRole();if(D.stage==='poly'&&(r==='nurse'||r==='other')&&kind!=='clinic')return nsStart(kind);
+  if(D.stage==='poly'&&r==='cosm'&&kind!=='clinic'){D.moon=true;D.cosmJob=true;D.energy-=5;D.msg='';dSave();return hub();}return _startShift8(kind);};
+const _cf8=careerFinish;careerFinish=function(){const m0=G.money;_cf8();if(D.cosmJob&&D.moon){const extra=Math.max(0,Math.round((G.money-m0)*.1));D.money+=extra;D.xp+=5;dClamp();dSave();}};
+const _hub8=hub;hub=function(){_hub8();if(!D.cosmJob||!$('hDoc'))return;$('hDoc').textContent='🏠 Закончить смену в косметологии';
+  $('hDoc').onclick=()=>{D.moon=false;D.cosmJob=false;D.phase='evening';D.xp+=10;D.msg='Смена в косметологии центра окончена (+10 опыта).';dSave();dHome();};};
+/* ----- процедурный кабинет: задания медсестры ----- */
+const NS_PAY=70,NS_N=5;
+/* [ситуация, варианты, № верного, пояснение, источник] — только факты из указанных источников */
+const NTASK=[
+ ['Пациенту с чесоткой назначен бензилбензоат 20%. Что объяснить о схеме?',['Втирать 1-й и 4-й дни, на 5-й день смыть и сменить бельё','Втирать каждый день 10 дней','Один раз, смыть через 2 часа','Втирать только в места зуда'],0,'Схема: 1-й день — втирание после душа, 2–3-й дни не мыться и не менять бельё, 4-й день — повторное втирание, 5-й день — смыть, сменить нательное и постельное бельё.','КП «Чесотка», РСНПМЦДВиК'],
+ ['Как обеззаразить постельное и нательное бельё больного чесоткой?',['Стирка при 70–90 °C или замачивание на 1 час в хлорсодержащем растворе','Обычная стирка при 30 °C','Проветрить 1 час на балконе','Выбросить всё бельё'],0,'Бельё и полотенца — стирка при 70–90 °C либо замачивание на час в хлорсодержащих растворах; верхнюю одежду проглаживают горячим утюгом с обеих сторон.','КП «Чесотка», РСНПМЦДВиК'],
+ ['Мама спрашивает: что делать с мягкими игрушками и обувью ребёнка с чесоткой, которые нельзя стирать?',['На 3 дня в герметично завязанный полиэтиленовый пакет (или проветривать 3 дня)','Выбросить','Протереть водой','Ничего, клещи на вещах не живут'],0,'Способ временного исключения из пользования: вещи на 3 дня в герметичный пакет; вещи без термообработки можно вывесить на открытый воздух на 3 дня.','КП «Чесотка», РСНПМЦДВиК'],
+ ['Сколько должна держаться на коже противочесоточная мазь при одной обработке?',['Не менее 12 часов, включая ночь','30 минут','2 часа','Сразу смыть'],0,'Экспозиция препарата — не менее 12 часов, включая весь ночной период; утром его можно смыть.','КП «Чесотка», РСНПМЦДВиК'],
+ ['Ребёнку с микроспорией волосистой части головы — что входит в лечение кроме таблеток и мази?',['Сбривание или эпиляция волос в очагах','Тугая повязка на голову','Мытьё головы раз в неделю','Ничего'],0,'В комплексном лечении микроспории волосистой части головы — сбривание волос в очагах (1 раз в 5–7 дней по разделу лечения протокола).','КП «Микроспория», РСНПМЦДВиК'],
+ ['Когда ребёнка с микроспорией можно считать излеченным?',['Нет клиники, нет свечения под лампой Вуда и три отрицательные микроскопии','Как только исчезло шелушение','Через 3 дня таблеток','После одной отрицательной микроскопии'],0,'Критерии: разрешение клинических проявлений, отсутствие свечения под лампой Вуда, три отрицательных контрольных микроскопических исследования.','КП «Микроспория», РСНПМЦДВиК'],
+ ['Пациенту с микозом стоп — как часто обрабатывать обувь?',['1 раз в месяц до полного излечения (напр., хлоргексидин 1%)','Один раз в год','Не нужно','Каждый час'],0,'Дезинфекционная обработка обуви и перчаток — 1 раз в месяц до полного излечения (раствор хлоргексидина биглюконата 1% и др.).','КП «Микоз стоп», РСНПМЦДВиК'],
+ ['Мама ребёнка с атопическим дерматитом спрашивает про увлажняющий крем (эмолент). Как часто?',['Не реже 3–4 раз в день и после купания','Раз в неделю','Только при обострении','Никогда — кожа «привыкнет»'],0,'Эмоленты рекомендуются всем пациентам с АД, не менее 3–4 раз в день, самостоятельно и после водных процедур.','КП «Атопический дерматит», РСНПМЦДВиК'],
+ ['Врач назначил бензатина бензилпенициллин 2,4 млн ЕД. Как вводится препарат?',['Внутримышечно','Внутривенно','Подкожно','Внутрикожно'],0,'Бензатина бензилпенициллин 2,4 млн ЕД вводят внутримышечно (схемы по стадиям — в протоколе). Во время и после инъекции — готовность к аллергической реакции: противошоковая укладка в процедурном.','КП «Сифилис», РСНПМЦДВиК; укладка — общие правила процедурного кабинета'],
+ ['Сколько времени обрабатывать руки спиртовым антисептиком?',['20–30 секунд, до высыхания','3 секунды','5 минут','Не нужно, если в перчатках'],0,'Гигиеническая обработка рук спиртовым антисептиком — 20–30 секунд; перчатки не заменяют обработку рук.','ВОЗ, руководство по гигиене рук (2009)'],
+ ['Куда деть использованную иглу после инъекции?',['Сразу в непрокалываемый контейнер, колпачок не надевать','Надеть колпачок и в мусор','В карман халата','Отдать пациенту'],0,'Иглы — сразу в непрокалываемый контейнер для острых отходов; повторное надевание колпачка — главная причина уколов персонала.','ВОЗ, безопасность инъекций'],
+ ['Пациент спрашивает, сколько наружного стероида выдавливать. Что такое «фингертип-единица» (FTU)?',['Полоска с первой фаланги пальца взрослого ≈ 0,5 г — на площадь двух ладоней','Целый тюбик за раз','Капля размером с горошину на всё тело','Сколько не жалко'],0,'1 FTU — столбик мази от кончика до первой складки указательного пальца взрослого, ≈0,5 г; хватает на площадь двух ладоней взрослого.','Long C.C., Finlay A.Y., Clin Exp Dermatol, 1991']];
+let NS=null;
+function nsStart(kind){const duty=kind==='duty',n=duty?4:NS_N;D.phase='shift';D.energy-=duty?14:8;D.mood-=2;D.msg='';dSave();
+  NS={duty,qs:NTASK.map((x,i)=>i).sort(()=>Math.random()-.5).slice(0,n),i:0,ok:0};nsQ();}
+function nsQ(){const q=NTASK[NS.qs[NS.i]],sex=Math.random()<.5?'f':'m',nm=pick(sex==='f'?NM_F:NM_M),ord=q[1].map((x,i)=>i).sort(()=>Math.random()-.5);dTop();$('sn').textContent=NS.duty?'Дежурство':'Процедурный';
+  dShow(`<div class="card"><h2>💉 ${NS.duty?'Дежурство':'Процедурный кабинет'} · ${NS.i+1}/${NS.qs.length}</h2><p class="small">${WD[wd()]}, день ${D.day} · ⚡${D.energy}</p>
+   <div class="client"><div>${sex==='f'?'👩':'👨'} <b>${nm}</b>: «Здравствуйте, ${esc(D.prof?D.prof.fn:'')}!»</div><div style="margin-top:6px">${q[0]}</div></div>
+   ${ord.map(i=>`<button class="pbtn" data-n="${i}">${q[1][i]}</button>`).join('')}</div>`);
+  for(const b of document.querySelectorAll('#ov [data-n]'))b.onclick=()=>{const ok=+b.dataset.n===q[2];if(ok){NS.ok++;D.xp+=8;D.mood+=1;SND.ok();}else{D.mood-=2;SND.bad();}D.energy-=5;dClamp();dSave();
+    dShow(`<div class="card"><h2>${ok?'✓ Верно':'✗ Неверно'}</h2><p>Правильно: <b>${q[1][q[2]]}</b></p><p class="small">${q[3]}</p><p class="small">Источник: ${q[4]}</p><div class="row"><button class="btn" id="nsN">${NS.i+1<NS.qs.length?'Следующий пациент →':'Закончить смену'}</button></div></div>`);
+    $('nsN').onclick=()=>{NS.i++;if(NS.i<NS.qs.length)nsQ();else nsEnd();};};}
+function nsEnd(){const n=NS.qs.length,avg=Math.round(NS.ok/n*100),bonus=NS.ok*2;let lines=[];D.stats.nurse=(D.stats.nurse||0)+1;
+  if(NS.duty){const pay=Math.round(ECON.duty*.6);D.money+=pay;D.energy-=10;lines.push(`Оплата дежурства 💰${pay} — сразу на руки.`);}
+  else{D.weekEarn+=NS_PAY+bonus;lines.push(`Начислено: оклад 💰${NS_PAY} + премия ${bonus}.`);if(wd()===4){D.money+=D.weekEarn;lines.push(`<b>Пятница — зарплата: +💰${D.weekEarn}.</b>`);D.weekEarn=0;}}
+  D.rep+=avg>=80?1:avg<40?-1:0;if(avg>=80){D.mood+=4;lines.push('Пациенты довольны, старшая медсестра хвалит.');}
+  D.phase='evening';D.msg=lines.join(' ');NS=null;dClamp();dSave();
+  dShow(`<div class="card"><h2>Смена окончена</h2><div class="stars">${avg>=85?'★★★':avg>=60?'★★☆':avg>=30?'★☆☆':'☆☆☆'}</div><p>Верно: <b>${Math.round(avg*n/100)} из ${n}</b></p><p>${lines.join('<br>')}</p>${dStats()}<div class="row"><button class="btn" id="eOk">Домой →</button></div></div>`);
+  $('eOk').onclick=()=>{D.msg='';dHome();};}
+/* ================= ЖУРНАЛ ПРИЁМОВ И РАБОТА НАД ОШИБКАМИ ================= */
+const _apEnd8=apEnd;apEnd=function(){const a=A;if(!a||!a.dx||!a.tx.length)return _apEnd8();const n0=D.stats.pat,cid=a.p.cid,nm=a.p.name,age=a.p.age,dx=a.dx;_apEnd8();
+  if(D.stats.pat===n0)return;const card=document.querySelector('#ov .card');const m=card&&card.innerHTML.match(/<b>(\d+) из 100<\/b>/);const sc=m?+m[1]:0;
+  const notes=card?[...card.querySelectorAll('li')].map(li=>li.textContent.slice(0,170)).slice(0,6):[];
+  D.log=(D.log||[]);D.log.unshift({d:D.day,cid,nm,age,sc,dx,ok:dx===DCASES[cid].dx,n:notes});D.log=D.log.slice(0,30);dSave();};
+function logScreen(back){const L=D.log||[];const bad=L.filter(e=>e.sc<70).length;
+  dShow(`<div class="card"><h2>📒 Журнал приёмов</h2><p class="small">Последние ${L.length} первичных приёмов. Нажмите на запись — разбор: что пропущено и как правильно.</p>
+   ${btn('lgRev','🎯 Работа над ошибками',bad?`Тренировка по случаям, где балл ниже 70 (${bad}). Фото поражения + жалоба → диагноз. +5 опыта за верный ответ (один раз в день).`:'Ошибок пока нет — тренировка по случайным нозологиям. +5 опыта за верный ответ (один раз в день).')}
+   ${L.length?L.map((e,i)=>`<button class="pbtn" data-lg="${i}"><b>${e.sc>=85?'🟢':e.sc>=60?'🟡':'🔴'} ${e.sc} б. · ${esc(e.nm)}, ${e.age}</b>День ${e.d} · ${DDX[DCASES[e.cid].dx][0]}${e.ok?'':' · <span class="mist">диагноз ошибочный</span>'}</button>`).join(''):'<p class="mist">Записей пока нет — примите первого пациента.</p>'}
+   <div class="row"><button class="btn alt" id="lgB">← Назад</button></div></div>`);
+  $('lgB').onclick=back;$('lgRev').onclick=()=>revStart(()=>logScreen(back));
+  for(const b of document.querySelectorAll('#ov [data-lg]'))b.onclick=()=>logCase(L[+b.dataset.lg],()=>logScreen(back));}
+function logCase(e,back){const t=DCASES[e.cid];const keyQ=t.hx.filter(q=>q[2]).map(q=>q[0]),ex=t.exm.key.map(k=>EXM[k]),labs=t.labs.req.map(k=>LABS[k]);
+  const core=t.tx.filter(x=>x[1]==='core').map(x=>x[0]),alts=t.tx.filter(x=>x[1]==='alt').map(x=>x[0]),harm=t.tx.filter(x=>x[1]==='harm').map(x=>x[0]+' — '+x[2]);
+  dShow(`<div class="card"><h2>${esc(e.nm)}, ${e.age} · ${e.sc} б.</h2><p class="small">День ${e.d}</p>
+   <div class="client"><div><b>Верный диагноз:</b> ${DDX[t.dx][0]} (${DDX[t.dx][1]})</div>${e.ok?'':`<div class="mist">Вы поставили: ${DDX[e.dx]?DDX[e.dx][0]:e.dx}</div>`}</div>
+   ${e.n&&e.n.length?`<p><b>Замечания:</b></p><ul>${e.n.map(x=>`<li class="small">${esc(x)}</li>`).join('')}</ul>`:'<p>Замечаний не было.</p>'}
+   <p><b>Шпаргалка по случаю</b></p><ul class="small">${keyQ.length?`<li>Ключевые вопросы: ${keyQ.join('; ')}</li>`:''}${ex.length?`<li>Осмотр: ${ex.join(', ')}</li>`:''}${labs.length?`<li>Обязательные анализы: ${labs.join(', ')}</li>`:''}
+   ${core.length?`<li>Лечение: ${core.join('; ')}</li>`:''}${alts.length?`<li>Одно из: ${alts.join(' или ')}</li>`:''}${harm.length?`<li class="mist">Нельзя: ${harm.join('; ')}</li>`:''}</ul>
+   <p class="small"><b>Как правильно:</b> ${t.why}</p><p class="small">Источник: ${t.ref.s}</p><div class="row"><button class="btn alt" id="lcB">← Назад</button></div></div>`);$('lcB').onclick=back;}
+let RVW=null;
+function revStart(back){const L=(D.log||[]).filter(e=>e.sc<70).map(e=>e.cid);let ids=[...new Set(L)];const all=Object.keys(DCASES).filter(k=>DCASES[k].dd&&DCASES[k].dd.length>1);
+  while(ids.length<5){const k=pick(all);if(!ids.includes(k))ids.push(k);if(ids.length>=all.length)break;}ids=ids.sort(()=>Math.random()-.5).slice(0,5);RVW={ids,i:0,ok:0,back,paid:D.revDay===D.day};revQ();}
+function revQ(){const k=RVW.ids[RVW.i],t=DCASES[k],seed=(Math.random()*1e6)|0,opts=t.dd.slice().sort(()=>Math.random()-.5);
+  dShow(`<div class="card"><h2>🎯 Работа над ошибками · ${RVW.i+1}/${RVW.ids.length}</h2><canvas id="rvc" width="${DW}" height="${DH}" style="width:100%;border-radius:12px;display:block;background:#000"></canvas>
+   <div class="client"><div>«${t.cc}»</div></div><p><b>Ваш диагноз?</b></p>${opts.map(x=>`<button class="pbtn" data-rv="${x}">${DDX[x][0]}</button>`).join('')}</div>`);
+  drawCase($('rvc'),{t,seed},'skin');
+  for(const b of document.querySelectorAll('#ov [data-rv]'))b.onclick=()=>{const ok=b.dataset.rv===t.dx;if(ok){RVW.ok++;SND.ok();}else SND.bad();
+    dShow(`<div class="card"><h2>${ok?'✓ Верно':'✗ Неверно'}</h2><p>Диагноз: <b>${DDX[t.dx][0]}</b> (${DDX[t.dx][1]})</p><p class="small"><b>Клиника:</b> ${t.ref.c}</p><p class="small"><b>Как правильно:</b> ${t.why}</p><p class="small">Источник: ${t.ref.s}</p>
+     <div class="row"><button class="btn" id="rvN">${RVW.i+1<RVW.ids.length?'Дальше →':'Итог'}</button></div></div>`);
+    $('rvN').onclick=()=>{RVW.i++;if(RVW.i<RVW.ids.length)return revQ();const xp=RVW.paid?0:RVW.ok*5;if(xp){D.xp+=xp;D.revDay=D.day;}D.stats.rev=(D.stats.rev||0)+1;dSave();
+      dShow(`<div class="card"><h2>Итог тренировки</h2><p>Верно <b>${RVW.ok} из ${RVW.ids.length}</b>.${xp?` +${xp} опыта.`:RVW.paid?' Опыт за тренировку сегодня уже начислен.':''}</p><div class="row"><button class="btn" id="rvB">← К журналу</button></div></div>`);$('rvB').onclick=RVW.back;};};}
+/* ----- кнопки в карточке дня и в меню ----- */
+const _dShow8=dShow;dShow=function(h){_dShow8(h);if(!$('dAch')||$('dLog'))return;const r=pRole();
+  if(r!=='doc'&&r!=='res'&&$('dOpen'))$('dOpen').remove();
+  const isMed=r==='res'||r==='doc';
+  $('dAch').insertAdjacentHTML('afterend',`${isMed?'<button class="btn alt" id="dLog">📒 Журнал</button>':''}<button class="btn alt" id="dPrf">👤 Профиль</button>`);
+  if($('dLog'))$('dLog').onclick=()=>{SND.tick();logScreen(dHome);};$('dPrf').onclick=()=>{SND.tick();profScreen(dHome,true);};};
+pSync();
+const _dGoal8=dGoal;dGoal=function(){const r=pRole();if(D.stage==='poly'&&r!=='doc'){const n=(D.stats.nurse||0);return r==='cosm'?'':dBar('🎯 Опыт в процедурном (смен)',Math.min(100,n*5),'#7ccf8e',n+' смен');}return _dGoal8();};
+
 
 </script>
 <script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}</script>

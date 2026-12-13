@@ -1,0 +1,1429 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Кабинет">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#1f4f4b">
+<title>Кабинет косметолога: тренажёр</title>
+<meta name="claude:search" content="Обучающая игра-симулятор косметолога и дерматолога. Игрок принимает клиенток, осматривает кожу дерматоскопом, ставит диагноз и проводит процедуры прямо на нарисованном лице: чистку, пилинг, массаж, инъекции, лазер. Есть карьера от кабинета до клиники, отзывы, курсы процедур, справочник и экзамен для ординаторов.">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#16302f;font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#1d2b2a;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#app{display:flex;flex-direction:column;height:100%;max-width:600px;margin:0 auto;background:#eef6f4;position:relative}
+#top{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#1f4f4b;color:#fff}
+#top .t{flex:1;font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#top button{background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer}
+#score{font-size:13px;font-weight:600;background:rgba(255,255,255,.12);padding:4px 8px;border-radius:8px}
+#step{padding:8px 12px 6px;background:#fff;border-bottom:1px solid #d5e6e3;min-height:74px}
+#step .n{font-size:11px;color:#4b7f79;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+#step .h{font-size:15px;font-weight:700;margin-top:1px}
+#step .d{font-size:13px;line-height:1.3;color:#3a4b49;margin-top:2px}
+#pbw{height:6px;background:#e2eeec;border-radius:4px;margin-top:6px;overflow:hidden}
+#pb{height:100%;width:0;background:linear-gradient(90deg,#2fa596,#7ccf8e);transition:width .2s}
+#meter{display:none;margin-top:6px;font-size:12px;color:#3a4b49}
+#meter .bar{position:relative;height:12px;border-radius:6px;background:linear-gradient(90deg,#f6e6dc,#f2a3a0 50%,#d9443f 85%,#fff 100%);margin-top:3px}
+#meter .zone{position:absolute;top:-2px;bottom:-2px;border:2px solid #1f8f85;border-radius:6px}
+#meter .mk{position:absolute;top:-4px;width:4px;height:20px;background:#1d2b2a;border-radius:2px;transform:translateX(-2px)}
+#stage{flex:1;position:relative;min-height:0;overflow:hidden}
+#cv{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);touch-action:none;cursor:none}
+#bar{display:flex;gap:6px;overflow-x:auto;padding:8px;background:#fff;border-top:1px solid #d5e6e3;min-height:92px}
+.tool{flex:0 0 auto;width:74px;border:2px solid #d5e6e3;background:#f7fbfa;border-radius:12px;padding:4px 2px 5px;text-align:center;font-size:11px;line-height:1.15;color:#234;cursor:pointer}
+.tool canvas{display:block;margin:0 auto 2px;width:48px;height:48px}
+.tool.sel{border-color:#1f8f85;background:#d9f1ed}
+.tool.need{box-shadow:0 0 0 3px rgba(240,170,40,.55)}
+#toast{position:absolute;left:10px;right:10px;top:10px;z-index:5;pointer-events:none;display:flex;flex-direction:column;gap:6px;align-items:center}
+.ts{max-width:520px;padding:8px 12px;border-radius:10px;font-size:13px;line-height:1.3;background:rgba(20,45,43,.92);color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.2);transition:opacity .4s}
+.ts.bad{background:rgba(160,40,40,.95)}
+.ts.good{background:rgba(30,130,110,.95)}
+#ov{position:absolute;inset:0;background:rgba(14,36,34,.86);z-index:10;display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
+#ov.hide{display:none}
+.card{background:#fff;border-radius:16px;padding:18px;max-width:520px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.card h1{font-size:22px;color:#1f4f4b}
+.card h2{font-size:18px;color:#1f4f4b;margin-bottom:6px}
+.card p{font-size:14px;line-height:1.4;margin:6px 0;color:#2c3d3b}
+.card ul{margin:6px 0 6px 18px;font-size:13px;line-height:1.4}
+.card li{margin:3px 0}
+.pbtn{display:block;width:100%;text-align:left;border:2px solid #d5e6e3;background:#f7fbfa;border-radius:12px;padding:10px 12px;margin-top:8px;cursor:pointer;font-size:14px;color:#1d2b2a}
+.pbtn b{display:block;font-size:16px;color:#1f4f4b}
+.pbtn:hover{border-color:#1f8f85}
+.row{display:flex;gap:8px;margin-top:12px}
+.btn{flex:1;border:0;border-radius:10px;padding:12px;font-size:15px;font-weight:600;cursor:pointer;background:#1f8f85;color:#fff}
+.btn.alt{background:#e7efee;color:#1f4f4b}
+.btn.red{background:#c0443f}
+.small{font-size:12px;color:#5a6b69}
+.stars{font-size:34px;letter-spacing:4px;color:#f0b429;margin:4px 0}
+.chk{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px}
+.client{background:#f3f8f7;border-radius:10px;padding:10px 12px;margin:8px 0}
+.client div{font-size:14px;margin:3px 0}
+.mist{color:#a33}
+#bgc{position:absolute;inset:0;width:100%;height:100%;z-index:9;display:none;pointer-events:none}
+#ov.scene{background:transparent}
+#ov .card{position:relative;animation:pop .45s cubic-bezier(.2,1.25,.4,1) both}
+#ov.scene .card{background:rgba(255,255,255,.9);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 18px 50px rgba(0,0,0,.35)}
+@keyframes pop{from{opacity:0;transform:translateY(26px) scale(.95)}to{opacity:1;transform:none}}
+.pbtn{animation:rise .5s ease-out both;transition:transform .15s,box-shadow .15s,border-color .15s}
+.pbtn:hover,.pbtn:focus-visible{transform:translateY(-2px);box-shadow:0 6px 16px rgba(20,60,55,.18)}
+.pbtn:active{transform:scale(.98)}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+#ov.scene h1{font-size:28px;line-height:1.1;background:linear-gradient(90deg,#1f4f4b,#2fa596,#e08a6e,#1f4f4b);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s linear infinite}
+@keyframes shine{to{background-position:300% 0}}
+.hero{display:flex;justify-content:center;margin:-6px 0 4px}
+.hero svg{width:132px;height:132px}
+.hero .drop{animation:drop 2.4s ease-in infinite}
+@keyframes drop{0%{transform:translateY(-10px);opacity:0}15%{opacity:1}70%{transform:translateY(34px);opacity:1}100%{transform:translateY(40px);opacity:0}}
+.hero .sp{animation:tw 1.8s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.hero .sp:nth-of-type(2){animation-delay:.6s}.hero .sp:nth-of-type(3){animation-delay:1.2s}
+@keyframes tw{0%,100%{opacity:.2;transform:scale(.6)}50%{opacity:1;transform:scale(1.1)}}
+.hero .face{animation:breathe 4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes breathe{50%{transform:scale(1.025)}}
+@media (prefers-reduced-motion:reduce){#ov .card,.pbtn,.hero *,#ov.scene h1{animation:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="top"><button id="bMenu">☰ Меню</button><div class="t" id="ptitle">Кабинет косметолога</div><div id="score">100</div><button id="bRe">↺</button></div>
+  <div id="step"><div class="n" id="sn"></div><div class="h" id="sh"></div><div class="d" id="sd"></div>
+    <div id="pbw"><div id="pb"></div></div>
+    <div id="meter"><span id="mt"></span><div class="bar"><div class="zone" id="mz"></div><div class="mk" id="mk"></div></div></div>
+  </div>
+  <div id="stage"><canvas id="cv" width="720" height="960"></canvas><div id="toast"></div></div>
+  <div id="bar"></div>
+  <div id="ov"></div>
+</div>
+<script>
+"use strict";
+const W=720,H=960;
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const $=id=>document.getElementById(id);
+function mk(){const c=document.createElement('canvas');c.width=W;c.height=H;return {c,x:c.getContext('2d',{willReadFrequently:true})};}
+const L={base:mk(),mask:mk(),cond:mk(),red:mk(),ery:mk(),dirt:mk(),acid:mk(),prod:mk(),wet:mk(),cream:mk()};
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const dist=(a,b,c,d)=>Math.hypot(a-c,b-d);
+
+/* ---------- Лицо ---------- */
+function facePath(c){c.beginPath();c.moveTo(360,165);c.bezierCurveTo(505,165,586,280,583,440);c.bezierCurveTo(580,585,520,700,432,757);c.bezierCurveTo(400,776,320,776,288,757);c.bezierCurveTo(200,700,140,585,137,440);c.bezierCurveTo(134,280,215,165,360,165);c.closePath();}
+function bandPath(c){c.beginPath();c.moveTo(112,335);c.quadraticCurveTo(360,175,608,335);c.lineTo(640,200);c.quadraticCurveTo(360,0,80,200);c.closePath();}
+const EYES=[[285,388],[435,388]];
+function browPath(c,s){const cx=360+s*0;c.beginPath();if(s<0){c.moveTo(238,350);c.quadraticCurveTo(275,326,326,342);}else{c.moveTo(482,350);c.quadraticCurveTo(445,326,394,342);}}
+function lipsUpper(c){c.beginPath();c.moveTo(293,613);c.bezierCurveTo(325,598,342,588,360,597);c.bezierCurveTo(378,588,395,598,427,613);c.quadraticCurveTo(360,621,293,613);c.closePath();}
+function lipsLower(c){c.beginPath();c.moveTo(293,613);c.quadraticCurveTo(360,621,427,613);c.quadraticCurveTo(400,655,360,657);c.quadraticCurveTo(320,655,293,613);c.closePath();}
+
+function drawFace(c){
+  c.clearRect(0,0,W,H);
+  let g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#c6e6e1');g.addColorStop(1,'#86bcb5');c.fillStyle=g;c.fillRect(0,0,W,H);
+  c.fillStyle='#f6f3ec';c.beginPath();c.ellipse(360,300,345,260,0,0,7);c.fill();
+  // шея
+  g=c.createLinearGradient(0,700,0,900);g.addColorStop(0,'#c98f6c');g.addColorStop(1,'#e2b090');
+  c.fillStyle=g;c.beginPath();c.moveTo(282,690);c.lineTo(268,905);c.lineTo(452,905);c.lineTo(438,690);c.closePath();c.fill();
+  // полотенце на плечах
+  c.fillStyle='#ffffff';c.beginPath();c.moveTo(0,H);c.lineTo(0,905);c.quadraticCurveTo(120,845,270,862);c.lineTo(360,935);c.lineTo(450,862);c.quadraticCurveTo(600,845,720,905);c.lineTo(720,H);c.closePath();c.fill();
+  c.strokeStyle='rgba(0,0,0,.06)';c.lineWidth=2;for(let i=0;i<12;i++){c.beginPath();c.moveTo(i*60,915+(i%2)*8);c.lineTo(i*60+30,955);c.stroke();}
+  // уши
+  for(const s of [-1,1]){c.save();c.translate(360+s*220,460);
+    g=c.createRadialGradient(0,0,5,0,0,60);g.addColorStop(0,'#e7b593');g.addColorStop(1,'#cf9673');
+    c.fillStyle=g;c.beginPath();c.ellipse(s*8,0,30,58,s*.12,0,7);c.fill();
+    c.strokeStyle='rgba(140,80,60,.35)';c.lineWidth=4;c.beginPath();c.ellipse(s*12,-4,15,36,s*.12,s<0?Math.PI*.6:-Math.PI*.4,s<0?Math.PI*1.5:Math.PI*.5);c.stroke();c.restore();}
+  // лицо
+  facePath(c);g=c.createRadialGradient(360,420,30,360,470,340);g.addColorStop(0,'#f8dcc5');g.addColorStop(.6,'#efc4a3');g.addColorStop(1,'#d9a27f');c.fillStyle=g;c.fill();
+  c.save();facePath(c);c.clip();
+  // поры
+  for(let i=0;i<2600;i++){c.fillStyle=`rgba(120,70,50,${rnd(.03,.08)})`;c.beginPath();c.arc(rnd(140,580),rnd(170,770),rnd(.6,1.3),0,7);c.fill();}
+  // румянец, тени
+  const soft=(x,y,r,col)=>{const q=c.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,col);q.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=q;c.fillRect(x-r,y-r,2*r,2*r);};
+  soft(252,530,75,'rgba(235,130,120,.22)');soft(468,530,75,'rgba(235,130,120,.22)');
+  soft(285,385,62,'rgba(150,90,70,.16)');soft(435,385,62,'rgba(150,90,70,.16)');
+  soft(360,300,110,'rgba(255,240,225,.25)');
+  soft(338,465,28,'rgba(140,85,60,.12)');soft(382,465,28,'rgba(140,85,60,.12)');
+  soft(360,560,26,'rgba(140,85,60,.18)');
+  soft(360,700,60,'rgba(255,235,220,.25)');soft(360,672,40,'rgba(140,85,60,.12)');
+  soft(170,600,90,'rgba(150,90,70,.12)');soft(550,600,90,'rgba(150,90,70,.12)');
+  c.restore();
+  // брови
+  c.lineCap='round';
+  for(const s of [-1,1]){browPath(c,s);c.strokeStyle='rgba(105,68,45,.88)';c.lineWidth=9;c.stroke();
+    browPath(c,s);c.strokeStyle='rgba(80,50,35,.35)';c.lineWidth=3;c.stroke();}
+  // закрытые глаза
+  for(const [ex,ey] of EYES){
+    c.strokeStyle='rgba(120,75,60,.25)';c.lineWidth=2;c.beginPath();c.moveTo(ex-34,ey-14);c.quadraticCurveTo(ex,ey-30,ex+34,ey-14);c.stroke();
+    c.strokeStyle='#5a382b';c.lineWidth=3.2;c.beginPath();c.moveTo(ex-36,ey-2);c.quadraticCurveTo(ex,ey+16,ex+36,ey-2);c.stroke();
+    c.lineWidth=1.8;for(let i=1;i<10;i++){const t=i/10,x=(1-t)*(1-t)*(ex-36)+2*t*(1-t)*ex+t*t*(ex+36),y=(1-t)*(1-t)*(ey-2)+2*t*(1-t)*(ey+16)+t*t*(ey-2);const dx=(t-.5)*10;c.beginPath();c.moveTo(x,y);c.lineTo(x+dx,y+9);c.stroke();}}
+  // нос
+  c.strokeStyle='rgba(140,80,60,.45)';c.lineWidth=3;
+  c.beginPath();c.arc(334,518,17,Math.PI*.45,Math.PI*1.35);c.stroke();
+  c.beginPath();c.arc(386,518,17,-Math.PI*.35,Math.PI*.55);c.stroke();
+  let q=c.createRadialGradient(360,500,0,360,500,26);q.addColorStop(0,'rgba(255,245,235,.45)');q.addColorStop(1,'rgba(255,245,235,0)');c.fillStyle=q;c.fillRect(330,470,60,60);
+  c.fillStyle='rgba(95,50,38,.85)';c.beginPath();c.ellipse(346,533,9,5,.35,0,7);c.fill();c.beginPath();c.ellipse(374,533,9,5,-.35,0,7);c.fill();
+  // губы
+  lipsUpper(c);g=c.createLinearGradient(0,590,0,620);g.addColorStop(0,'#c97a74');g.addColorStop(1,'#b0605c');c.fillStyle=g;c.fill();
+  lipsLower(c);g=c.createLinearGradient(0,612,0,658);g.addColorStop(0,'#b8615d');g.addColorStop(1,'#d28a82');c.fillStyle=g;c.fill();
+  c.strokeStyle='rgba(110,45,40,.7)';c.lineWidth=2.5;c.beginPath();c.moveTo(293,613);c.quadraticCurveTo(360,621,427,613);c.stroke();
+  q=c.createRadialGradient(360,636,0,360,636,30);q.addColorStop(0,'rgba(255,230,225,.35)');q.addColorStop(1,'rgba(255,230,225,0)');c.fillStyle=q;c.fillRect(325,610,70,50);
+  // повязка
+  c.save();c.shadowColor='rgba(0,0,0,.18)';c.shadowBlur=14;c.shadowOffsetY=6;bandPath(c);c.fillStyle='#fdfdfb';c.fill();c.restore();
+  c.save();bandPath(c);c.clip();c.strokeStyle='rgba(0,0,0,.05)';c.lineWidth=2;for(let i=0;i<40;i++){c.beginPath();c.moveTo(80+i*15,320);c.lineTo(100+i*15,60);c.stroke();}c.restore();
+}
+let MD=null,PTS=[];
+function buildMask(){
+  const m=L.mask.x;m.clearRect(0,0,W,H);m.fillStyle='#fff';facePath(m);m.fill();
+  m.globalCompositeOperation='destination-out';bandPath(m);m.fill();
+  for(const e of [[285,390,46,21],[435,390,46,21],[346,533,13,9],[374,533,13,9]]){m.beginPath();m.ellipse(e[0],e[1],e[2],e[3],0,0,7);m.fill();}
+  lipsUpper(m);m.fill();lipsLower(m);m.fill();m.lineWidth=10;m.stroke();
+  m.lineCap='round';m.lineWidth=20;for(const s of [-1,1]){browPath(m,s);m.stroke();}
+  m.globalCompositeOperation='source-over';
+  MD=m.getImageData(0,0,W,H).data;PTS=[];
+  for(let y=6;y<H;y+=12)for(let x=6;x<W;x+=12)if(MD[(y*W+x)*4+3]>128)PTS.push(y*W+x);
+}
+const inMask=(x,y)=>{x|=0;y|=0;if(x<0||y<0||x>=W||y>=H)return false;return MD[(y*W+x)*4+3]>128;};
+function clipMask(l){l.x.globalCompositeOperation='destination-in';l.x.drawImage(L.mask.c,0,0);l.x.globalCompositeOperation='source-over';}
+function coverage(l,th){const d=l.x.getImageData(0,0,W,H).data;let n=0;for(const p of PTS)if(d[p*4+3]>th)n++;return n/PTS.length;}
+function dab(l,x,y,r,col,a,erase){const g=l.x;g.save();if(erase)g.globalCompositeOperation='destination-out';const gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,`rgba(${col},${a})`);gr.addColorStop(.6,`rgba(${col},${a*.7})`);gr.addColorStop(1,`rgba(${col},0)`);g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,7);g.fill();g.restore();}
+function strokeL(l,x0,y0,x1,y1,r,col,a,erase){const d=dist(x0,y0,x1,y1),n=Math.max(1,Math.ceil(d/(r*.3)));for(let i=1;i<=n;i++){const t=i/n;dab(l,x0+(x1-x0)*t,y0+(y1-y0)*t,r,col,a,erase);}}
+function clearL(l){l.x.clearRect(0,0,W,H);}
+function fadeL(l,a){l.x.save();l.x.globalCompositeOperation='destination-out';l.x.fillStyle=`rgba(0,0,0,${a})`;l.x.fillRect(0,0,W,H);l.x.restore();}
+function tintFace(l,col,a){l.x.save();l.x.fillStyle=`rgba(${col},${a})`;l.x.fillRect(0,0,W,H);l.x.restore();clipMask(l);}
+
+/* ---------- Звук ---------- */
+let AC=null;
+function audioInit(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();}
+function tone(f0,f1,d,type,v){if(!AC)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+d);g.gain.setValueAtTime(v||.15,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.02);}
+let nbuf=null;
+function noise(d,v,f){if(!AC)return;if(!nbuf){nbuf=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const a=nbuf.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;}
+  const t=AC.currentTime,s=AC.createBufferSource(),bp=AC.createBiquadFilter(),g=AC.createGain();s.buffer=nbuf;bp.type='bandpass';bp.frequency.value=f||3000;bp.Q.value=.8;g.gain.setValueAtTime(v||.06,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(bp);bp.connect(g);g.connect(AC.destination);s.start(t);s.stop(t+d);}
+const SND={pop:()=>{tone(420,90,.13,'sine',.25);noise(.05,.05,1500);},tick:()=>tone(1800,1200,.05,'triangle',.08),ok:()=>{tone(660,990,.12,'sine',.12);setTimeout(()=>tone(990,1320,.14,'sine',.1),90);},bad:()=>tone(200,130,.25,'square',.06),spray:()=>noise(.18,.05,4500),squish:()=>{noise(.12,.06,700);tone(200,80,.15,'sine',.12);}};
+
+/* ---------- Инструменты ---------- */
+const TOOLS={
+ pad:{n:'Ватный диск'},prep:{n:'Обезжириватель'},spray:{n:'Антисептик'},steam:{n:'Вапоризатор'},
+ uno:{n:'Петля Уно'},needle:{n:'Стерильная игла'},swabs:{n:'Ватные палочки'},fingers:{n:'Пальцы без салфеток'},
+ mbrush:{n:'Маска'},sponge:{n:'Спонж'},spf:{n:'Крем SPF 50'},vas:{n:'Вазелин'},abrush:{n:'Гликолевая кислота 35%'},
+ neut:{n:'Нейтрализатор'},mcream:{n:'Массажный крем'},hands:{n:'Руки'},napkin:{n:'Салфетка'}
+};
+function bottle(c,col,lab){c.fillStyle='#d9dde0';c.beginPath();c.roundRect(12,-16,24,16,4);c.fill();c.strokeStyle='#9aa';c.lineWidth=4;c.beginPath();c.moveTo(14,-8);c.lineTo(0,-6);c.stroke();
+  c.fillStyle=col;c.beginPath();c.roundRect(10,0,30,64,8);c.fill();c.fillStyle='rgba(255,255,255,.8)';c.fillRect(15,20,20,20);c.fillStyle=col;c.font='bold 16px sans-serif';c.textAlign='center';c.fillText(lab,25,36);}
+function brush(c,col){c.strokeStyle='#6d4c35';c.lineWidth=7;c.lineCap='round';c.beginPath();c.moveTo(14,-26);c.lineTo(62,-92);c.stroke();c.fillStyle='#c0c6cc';c.beginPath();c.moveTo(6,-18);c.lineTo(20,-34);c.lineTo(26,-26);c.lineTo(12,-12);c.fill();
+  c.fillStyle=col;c.beginPath();c.moveTo(9,-15);c.lineTo(-20,-2);c.quadraticCurveTo(-8,14,8,16);c.lineTo(14,-10);c.closePath();c.fill();c.strokeStyle='rgba(0,0,0,.15)';c.lineWidth=1;c.stroke();}
+function fingertip(c,x,y,a){c.save();c.translate(x,y);c.rotate(a||0);c.fillStyle='#e8b693';c.beginPath();c.ellipse(0,-22,14,30,0,0,7);c.fill();c.fillStyle='#f4d3c8';c.beginPath();c.ellipse(0,-32,8,11,0,0,7);c.fill();c.strokeStyle='rgba(150,90,70,.4)';c.lineWidth=1.5;c.beginPath();c.ellipse(0,-22,14,30,0,0,7);c.stroke();c.restore();}
+function drawTool(c,id,x,y,s){
+  c.save();c.translate(x,y);c.scale(s,s);c.lineCap='round';
+  switch(id){
+  case 'pad':case 'prep':case 'napkin':{
+    if(id==='napkin'){c.rotate(.3);c.fillStyle='#fff';c.strokeStyle='#cfd8d6';c.lineWidth=2;c.beginPath();c.rect(-26,-26,52,52);c.fill();c.stroke();c.beginPath();c.moveTo(-26,0);c.lineTo(26,0);c.stroke();break;}
+    c.fillStyle=id==='prep'?'#eef4ff':'#fbfbf7';c.strokeStyle=id==='prep'?'#8fb2e8':'#d8d8d0';c.lineWidth=3;c.beginPath();c.arc(0,0,26,0,7);c.fill();c.stroke();
+    c.fillStyle='rgba(0,0,0,.05)';for(let i=0;i<14;i++){c.beginPath();c.arc(Math.cos(i*2.4)*15*Math.sin(i),Math.sin(i*2.4)*15,2,0,7);c.fill();}break;}
+  case 'sponge':c.fillStyle='#f3d36b';c.beginPath();c.roundRect(-26,-18,52,36,14);c.fill();c.fillStyle='rgba(180,140,40,.35)';for(let i=0;i<10;i++){c.beginPath();c.arc(-18+(i%5)*9,-7+Math.floor(i/5)*13,2.5,0,7);c.fill();}break;
+  case 'spray':bottle(c,'#3d93d1','+');break;
+  case 'neut':bottle(c,'#8a6cc7','N');break;
+  case 'steam':c.strokeStyle='#9aa6ad';c.lineWidth=9;c.beginPath();c.moveTo(6,6);c.quadraticCurveTo(30,50,70,60);c.stroke();c.fillStyle='#d5dde1';c.beginPath();c.moveTo(-6,-4);c.lineTo(10,-10);c.lineTo(16,8);c.lineTo(2,12);c.fill();
+    c.fillStyle='rgba(255,255,255,.85)';for(const [a,b,r] of [[-10,-16,9],[-20,-26,7],[-4,-30,8]]){c.beginPath();c.arc(a,b,r,0,7);c.fill();}break;
+  case 'uno':c.strokeStyle='#8e98a1';c.lineWidth=6;c.beginPath();c.moveTo(9,-9);c.lineTo(72,-72);c.stroke();c.strokeStyle='#b9c2ca';c.lineWidth=2.5;c.beginPath();c.moveTo(5,-5);c.lineTo(10,-10);c.stroke();c.beginPath();c.arc(0,0,7,0,7);c.stroke();break;
+  case 'needle':c.strokeStyle='#c5ced6';c.lineWidth=1.6;c.beginPath();c.moveTo(0,0);c.lineTo(48,-48);c.stroke();c.strokeStyle='#e6a93a';c.lineWidth=8;c.beginPath();c.moveTo(50,-50);c.lineTo(66,-66);c.stroke();c.strokeStyle='rgba(255,255,255,.85)';c.lineWidth=6;c.beginPath();c.moveTo(68,-68);c.lineTo(90,-90);c.stroke();break;
+  case 'swabs':for(const s of [-1,1]){c.strokeStyle='#e9e9e9';c.lineWidth=4;c.beginPath();c.moveTo(s*9,-6);c.lineTo(s*30,-80);c.stroke();c.fillStyle='#fff';c.strokeStyle='#d0d0d0';c.lineWidth=1.5;c.beginPath();c.ellipse(s*9,0,7,10,s*-.25,0,7);c.fill();c.stroke();}break;
+  case 'fingers':fingertip(c,-15,8,-.15);fingertip(c,15,8,.15);break;
+  case 'mbrush':brush(c,'#bcd9b3');break;
+  case 'abrush':brush(c,'#f1df9c');break;
+  case 'spf':case 'mcream':fingertip(c,0,6,0);c.fillStyle=id==='spf'?'#ffffff':'#fff4de';c.strokeStyle='rgba(0,0,0,.1)';c.lineWidth=1;c.beginPath();c.arc(0,0,9,0,7);c.fill();c.stroke();break;
+  case 'vas':c.strokeStyle='#b9c2ca';c.lineWidth=6;c.beginPath();c.moveTo(8,-8);c.lineTo(60,-60);c.stroke();c.fillStyle='#d5dde1';c.beginPath();c.ellipse(4,-4,10,6,-.8,0,7);c.fill();c.fillStyle='rgba(255,246,200,.95)';c.beginPath();c.arc(0,0,7,0,7);c.fill();break;
+  case 'hands':for(let i=0;i<4;i++)fingertip(c,-21+i*14,10-(i===0||i===3?-4:0),(i-1.5)*.08);c.fillStyle='#e8b693';c.beginPath();c.ellipse(0,-48,34,26,0,0,7);c.fill();break;
+  }
+  c.restore();
+}
+const ICON={pad:[28,28,.75],prep:[28,28,.75],napkin:[28,28,.7],sponge:[28,28,.75],spray:[14,22,.48],neut:[14,22,.48],steam:[16,24,.5],uno:[14,42,.48],needle:[12,44,.42],swabs:[28,46,.45],fingers:[28,40,.62],mbrush:[24,36,.42],abrush:[24,36,.42],spf:[28,46,.65],mcream:[28,46,.65],vas:[14,42,.55],hands:[28,48,.5]};
+
+/* ---------- Состояние ---------- */
+let S={proc:null};
+let EXAM=false;
+let parts=[];
+const ptr={down:false,over:false,x:0,y:0,px:0,py:0};
+function toast(t,cls,ms){const d=document.createElement('div');d.className='ts '+(cls||'');d.textContent=t;$('toast').appendChild(d);const all=$('toast').children;if(all.length>3)all[0].remove();setTimeout(()=>{d.style.opacity=0;setTimeout(()=>d.remove(),450);},ms||(cls==='bad'?5200:2200));}
+function mistake(key,pts,text){if(!S.keys.has(key)){S.keys.add(key);S.score=Math.max(0,S.score-pts);S.mistakes.push(text);}toast(text,'bad');SND.bad();$('score').textContent=S.score;}
+const step=()=>S.proc&&S.steps&&S.steps[S.si];
+
+/* ---------- Типы шагов ---------- */
+function kPaint(o){return Object.assign({tools:[o.tool],
+  enter(){S.layerName=o.layer;},
+  down(x,y){this.move(x,y,x,y);},
+  move(x,y,px,py){if(!inMask(x,y)&&!inMask(px,py))return;strokeL(L[o.layer],px,py,x,y,o.r,o.col,o.a);clipMask(L[o.layer]);},
+  progress(){return coverage(L[o.layer],o.th)/o.need;}},o);}
+function kErase(o){return Object.assign({tools:[o.tool],
+  enter(){S.c0=Math.max(coverage(L[o.layer],20),o.left+.01);},
+  down(x,y){this.move(x,y,x,y);},
+  move(x,y,px,py){strokeL(L[o.layer],px,py,x,y,o.r,'0,0,0',o.str,true);},
+  progress(){return (S.c0-coverage(L[o.layer],20))/(S.c0-o.left);}},o);}
+function kSpray(o){return Object.assign({tools:[o.tool],
+  enter(){if(o.layer&&o.reset)clearL(L[o.layer]);S.sprayT=0;S.c0=o.erase?Math.max(coverage(L[o.erase],25),.05):0;},
+  down(){S.sprayT=0;},
+  update(dt){if(!(S.active&&ptr.down))return;S.sprayT-=dt;if(S.sprayT>0)return;S.sprayT=.08;SND.spray();
+    for(let i=0;i<10;i++){const a=rnd(0,7),r=rnd(0,58),x=ptr.x+Math.cos(a)*r,y=ptr.y+Math.sin(a)*r;
+      if(o.layer)dab(L[o.layer],x,y,rnd(14,24),o.col,o.a);if(o.erase)dab(L[o.erase],x,y,rnd(28,38),'0,0,0',.6,true);
+      parts.push({x:ptr.x,y:ptr.y,vx:Math.cos(a)*r*3,vy:Math.sin(a)*r*3,life:.35,max:.35,r:rnd(1.5,3),col:o.pcol||'180,215,255'});}
+    if(o.layer)clipMask(L[o.layer]);},
+  progress(){if(o.erase){const c=coverage(L[o.erase],25);return (S.c0-c)/(S.c0-o.left);}return coverage(L[o.layer],o.th)/o.need;}},o);}
+function kHold(o){return Object.assign({tools:[o.tool],
+  enter(){S.hold=0;},
+  update(dt){if(S.active&&ptr.down){S.hold+=dt;if(Math.random()<.6)parts.push({x:ptr.x+rnd(-20,20),y:ptr.y+rnd(-10,10),vx:rnd(-20,20),vy:rnd(-70,-30),life:1.2,max:1.2,r:rnd(14,26),col:'255,255,255',steam:1});if(Math.random()<.05)noise(.3,.02,900);}},
+  progress(){return S.hold/o.dur;}},o);}
+function kWait(o){return Object.assign({tools:[],
+  enter(){S.wait=0;o.onStart&&o.onStart();},
+  update(dt){S.wait+=dt;$('sd').textContent=(o.hint||'')+'  ⏱ '+Math.min(o.sim,Math.round(S.wait/o.dur*o.sim))+' из '+o.sim+' мин';},
+  progress(){return S.wait/o.dur;}},o);}
+
+/* ---------- Процедура 1: чистка ---------- */
+function genLesions(){
+  const R={nose:[326,394,448,515],chin:[320,400,682,738],fore:[285,435,272,318],lc:[215,292,485,600],rc:[428,505,485,600],chinS:[300,420,668,720]};
+  const out=[];
+  const put=(type,reg,n)=>{for(let k=0;k<n;k++){for(let t=0;t<80;t++){const r=R[reg],x=rnd(r[0],r[1]),y=rnd(r[2],r[3]);
+    if(!inMask(x,y)||out.some(l=>dist(l.x,l.y,x,y)<(type==='open'&&l.type==='open'?17:26)))continue;
+    out.push({type,x,y,r:type==='open'?rnd(2.6,4):type==='closed'?rnd(4.5,5.5):rnd(9,12),state:'intact',at:0,ang:rnd(-2.6,-.6),irr:0});break;}}};
+  put('pustule','lc',1);put('pustule','rc',1);put('pustule','fore',1);
+  put('papule','lc',1);put('papule','rc',1);put('papule','chinS',1);
+  put('closed','fore',2);put('closed','chin',2);put('closed','rc',1);
+  put('open','nose',8);put('open','chin',3);put('open','fore',2);
+  return out;}
+function drawLesion(c,l){
+  const k=(S.steamed&&l.type!=='papule')?1.2:1,r=l.r*k,x=l.x,y=l.y;
+  if(l.state==='done')return;
+  if(l.type==='nevus'){drawNevus(c,l);return;}
+  const rad=(rr,c0,c1)=>{const g=c.createRadialGradient(x,y,0,x,y,rr);g.addColorStop(0,c0);g.addColorStop(1,c1);c.fillStyle=g;c.beginPath();c.arc(x,y,rr,0,7);c.fill();};
+  if(l.type==='open'){rad(r*2.6,'rgba(170,110,80,.35)','rgba(170,110,80,0)');
+    c.fillStyle=l.state==='out'?'#8a4a3a':'#2f221b';c.beginPath();c.arc(x,y,r,0,7);c.fill();
+    if(l.state==='out'){const len=4+l.at*r*5,ex=x+Math.cos(l.ang)*len,ey=y+Math.sin(l.ang)*len;c.strokeStyle='#efe0b0';c.lineWidth=r*1.3;c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+Math.cos(l.ang+.5)*len*.6,y+Math.sin(l.ang+.5)*len*.6,ex,ey);c.stroke();c.fillStyle='#2f221b';c.beginPath();c.arc(ex,ey,r*.75,0,7);c.fill();}}
+  else if(l.type==='closed'){rad(r*2,'rgba(250,240,225,.9)','rgba(240,205,180,0)');rad(r,'rgba(255,252,240,.95)','rgba(245,225,205,.5)');
+    if(l.state!=='intact'){c.fillStyle='#a3302b';c.beginPath();c.arc(x,y,1.4,0,7);c.fill();}
+    if(l.state==='out'){const len=3+l.at*r*2.4,ex=x+Math.cos(l.ang)*len,ey=y+Math.sin(l.ang)*len;c.strokeStyle='#fffaf0';c.lineWidth=r*.9;c.beginPath();c.moveTo(x,y);c.lineTo(ex,ey);c.stroke();}}
+  else if(l.type==='papule'){const rr=r+l.irr*3;rad(rr*1.8,`rgba(205,70,65,${.55+l.irr*.1})`,'rgba(205,70,65,0)');rad(rr*.8,'rgba(215,95,85,.6)','rgba(215,95,85,0)');c.fillStyle='rgba(255,255,255,.35)';c.beginPath();c.arc(x-rr*.3,y-rr*.35,rr*.22,0,7);c.fill();}
+  else if(l.type==='pustule'){const rr=r+l.irr*3;rad(rr*1.9,'rgba(210,70,65,.65)','rgba(210,70,65,0)');
+    const hr=rr*.45*(l.state==='out'?1+l.at*.6:1);c.fillStyle='#f2dc8e';c.beginPath();c.arc(x,y,hr,0,7);c.fill();c.fillStyle='rgba(255,255,255,.6)';c.beginPath();c.arc(x-hr*.35,y-hr*.35,hr*.3,0,7);c.fill();
+    if(l.state!=='intact'){c.fillStyle='#7a3a2a';c.beginPath();c.arc(x,y,1.4,0,7);c.fill();}
+    if(l.state==='out'&&l.at>.55){c.fillStyle='#b3171b';c.beginPath();c.arc(x+2,y+hr+3*(l.at-.55)*8,3.2,0,7);c.fill();}}
+}
+function lesionAt(x,y){let best=null,bd=1e9;for(const l of S.lesions){if(l.state==='done'||l.state==='out')continue;const d=dist(x,y,l.x,l.y);if(d<Math.max(20,l.r*1.6)&&d<bd){bd=d;best=l;}}return best;}
+const TXT={
+ papule:'Папулу (красный узелок без гнойной головки) не выдавливают: воспаление в глубине, давление разносит его и оставляет рубцы и постакне. Нужен противовоспалительный уход и лечение у дерматолога.',
+ fingers:'Голыми пальцами давить нельзя: ногти травмируют кожу, высок риск инфекции и рубцов. При мануальной чистке пальцы оборачивают стерильными салфетками.',
+ closedNo:'Закрытый комедон сначала вскрывают стерильной иглой. Без этого петля только травмирует кожу, а содержимое уходит глубже.',
+ pustNo:'Пустулу без вскрытия не давят: гной уходит вглубь, растёт риск рубца. Сначала аккуратный прокол стерильной иглой.',
+ needleOpen:'Открытый комедон прокалывать не нужно: устье и так открыто, игла добавит лишнюю травму.'};
+function extractStep(){return {title:'Экстракция',hint:'Открытые комедоны (чёрные точки) удаляйте петлёй Уно. Закрытые (белые) и пустулы сначала вскройте иглой. Красные узелки без головки не трогайте.',tools:['uno','needle','swabs','fingers'],hl:['uno','needle','swabs'],
+  enter(){S.press=null;},
+  down(x,y){const l=lesionAt(x,y);if(!l)return;const t=S.tool;
+    if(l.type==='nevus'){mistake('nevus',10,'Родинку (невус) при чистке не травмируют: обходите её.');return;}
+    if(l.type==='papule'){l.irr=Math.min(3,l.irr+1);dab(L.red,l.x,l.y,30,'215,70,60',.25);mistake('papule',15,TXT.papule);return;}
+    if(t==='needle'){if(l.type==='open'){mistake('needleOpen',3,TXT.needleOpen);return;}
+      if(l.state==='intact'){l.state='opened';SND.tick();dab(L.red,l.x,l.y,8,'200,60,50',.35);}return;}
+    S.press={l,t:0};},
+  update(dt){
+    for(const l of S.lesions)if(l.state==='out'){l.at+=dt/.7;if(l.at>=1){l.state='done';SND.pop();
+      const big=l.byFinger?1.8:1;dab(L.red,l.x,l.y,(l.type==='pustule'?20:l.type==='closed'?13:10)*big,'215,80,70',(l.type==='pustule'?.45:.25)*big);
+      for(let i=0;i<6;i++)parts.push({x:l.x,y:l.y,vx:rnd(-60,60),vy:rnd(-60,60),life:.3,max:.3,r:2,col:'255,240,200'});}}
+    const p=S.press;if(!p)return;if(!ptr.down||dist(ptr.x,ptr.y,p.l.x,p.l.y)>28){S.press=null;return;}
+    p.t+=dt;if(p.t<.45)return;S.press=null;const l=p.l,t=S.tool;
+    if(t==='fingers'){mistake('fingers',15,TXT.fingers);
+      if(l.type==='open'||l.state==='opened'){l.state='out';l.at=0;l.byFinger=1;SND.squish();}
+      else{l.irr=Math.min(3,l.irr+1);dab(L.red,l.x,l.y,32,'215,70,60',.35);mistake(l.type==='closed'?'closedNo':'pustNo',8,l.type==='closed'?TXT.closedNo:TXT.pustNo);}
+      return;}
+    if(l.state==='intact'&&l.type!=='open'){dab(L.red,l.x,l.y,22,'215,70,60',.3);
+      if(l.type==='closed')mistake('closedNo',8,TXT.closedNo);else{l.irr=Math.min(3,l.irr+1);mistake('pustNo',10,TXT.pustNo);}return;}
+    l.state='out';l.at=0;SND.squish();},
+  drawExtra(c){const p=S.press;if(p){c.strokeStyle='#1f8f85';c.lineWidth=4;c.beginPath();c.arc(p.l.x,p.l.y,22,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,p.t/.45));c.stroke();}},
+  progress(){const a=S.lesions.filter(l=>['open','closed','pustule'].includes(l.type));if(!a.length)return 1;return a.filter(l=>l.state==='done').length/a.length;},
+  after(){toast('Папулы оставили: их лечат, а не выдавливают.','good',4000);}};}
+
+const PROCS={};
+PROCS.clean={id:'clean',name:'Механическая чистка лица',tools:['pad','spray','steam','uno','needle','swabs','fingers','mbrush','sponge','spf'],
+ setup(){
+  // макияж
+  const d=L.dirt;for(let i=0;i<70;i++){const p=PTS[(Math.random()*PTS.length)|0],x=p%W,y=(p/W)|0;dab(d,x,y,rnd(40,70),'226,186,150',.22);}
+  for(const [ex,ey] of EYES){dab(d,ex,ey-14,40,'120,80,95',.5);dab(d,ex,ey+22,26,'70,60,70',.35);}
+  dab(d,250,530,60,'230,120,130',.3);dab(d,470,530,60,'230,120,130',.3);clipMask(d);
+  S.lesions=S.case?S.case.lesions.map(l=>Object.assign({},l,{state:'intact',at:0,irr:0})):genLesions();},
+ steps:[
+  kErase({title:'Демакияж',hint:'Снимите макияж ватным диском с мицеллярной водой: круговыми движениями по всему лицу.',tool:'pad',layer:'dirt',r:42,str:.2,left:.05}),
+  kSpray({title:'Антисептика',hint:'Обработайте кожу антисептиком (например, хлоргексидином). Покройте всё лицо.',tool:'spray',layer:'wet',reset:1,col:'170,210,255',a:.25,th:40,need:.85}),
+  kHold({title:'Распаривание',hint:'Держите вапоризатор над лицом: тёплый пар размягчает роговые пробки и облегчает экстракцию.',tool:'steam',dur:3.5,
+    after(){S.steamed=true;tintFace(L.red,'235,120,110',.08);}}),
+  extractStep(),
+  kSpray({title:'Повторная антисептика',hint:'После экстракции снова обработайте всё лицо антисептиком.',tool:'spray',layer:'wet',reset:1,col:'170,210,255',a:.25,th:40,need:.85}),
+  kPaint({title:'Успокаивающая маска',hint:'Нанесите успокаивающую маску кистью ровным слоем, обходя глаза и губы.',tool:'mbrush',layer:'prod',r:34,col:'190,220,185',a:.35,th:90,need:.85}),
+  kWait({title:'Экспозиция маски',hint:'Маска снимает отёк и покраснение.',dur:4,sim:15,after(){fadeL(L.red,.55);}}),
+  kErase({title:'Снятие маски',hint:'Снимите маску влажным спонжем.',tool:'sponge',layer:'prod',r:40,str:.3,left:.04}),
+  kPaint({title:'Финальный уход',hint:'Нанесите крем с SPF 50: после чистки кожа особенно уязвима к солнцу.',tool:'spf',layer:'cream',r:38,col:'255,255,255',a:.2,th:40,need:.8})
+ ],
+ lessons:['Порядок: демакияж → антисептик → распаривание → экстракция → антисептик → успокаивающая маска → SPF.','Открытые комедоны удаляют петлёй Уно, закрытые и пустулы сначала вскрывают стерильной иглой.','Папулы (воспалённые узелки без головки) не выдавливают.','После чистки: SPF, без скрабов, кислот и активного солнца в первые дни.']};
+
+/* ---------- Процедура 2: пилинг ---------- */
+const CLIENTS=[
+ {name:'Алина, 26 лет',notes:['Жалобы: комедоны, пятна постакне','Последний загар: 2 месяца назад','Ретинол отменила неделю назад','Герпес не беспокоит'],ok:true},
+ {name:'Мадина, 31 год',notes:['Жалобы: неровный тон, расширенные поры','Аллергии нет','Лекарств не принимает','Кожа без повреждений'],ok:true},
+ {name:'Дилноза, 24 года',notes:['Жалобы: тусклый цвет лица','«Вчера на губе вскочили пузырьки, щиплет»'],ok:false,herpes:true,
+   why:'Активный герпес (пузырьки на губе) — противопоказание к пилингу: риск распространения инфекции по обработанной коже. Процедуру переносят до полного заживления.'},
+ {name:'Камила, 22 года',notes:['Жалобы: следы постакне','Месяц назад закончила курс изотретиноина'],ok:false,
+   why:'После изотретиноина пилинги традиционно откладывают примерно на 6 месяцев: кожа истончена, хуже заживает. Есть данные, что поверхностные пилинги могут быть безопасны раньше, но решение принимает врач, не косметолог.'},
+ {name:'Севара, 29 лет',notes:['Жалобы: пигментные пятна','3 дня назад вернулась с моря, кожа красная и шелушится'],ok:false,sunburn:true,
+   why:'Свежий загар и солнечный ожог — противопоказание: высокий риск ожога и поствоспалительной гиперпигментации.'}];
+const GS=16,GW=W/GS,GH=H/GS;let E=null,SENS=null,FACEC=null,PROT=null;
+function eryInit(){E=new Float32Array(GW*GH);PROT=new Int8Array(GW*GH);SENS=new Float32Array(GW*GH);FACEC=[];
+  const hot=[[320,392],[400,392],[318,525],[402,525],[292,614],[428,614],[360,500]];
+  for(let j=0;j<GH;j++)for(let i=0;i<GW;i++){const x=i*GS+8,y=j*GS+8,k=j*GW+i;let s=rnd(.85,1.15);for(const h of hot)if(dist(x,y,h[0],h[1])<42)s*=1.35;SENS[k]=s;PROT[k]=VZ.findIndex(z=>dist(x,y,z[0],z[1])<26);if(inMask(x,y))FACEC.push(k);}
+  S.simT=0;S.eryOn=false;}
+const ec=document.createElement('canvas');ec.width=GW;ec.height=GH;const ecx=ec.getContext('2d');
+function eryUpdate(dt){if(!E)return;const d=L.acid.x.getImageData(0,0,W,H).data;let any=false;
+  for(const k of FACEC){const i=k%GW,j=(k/GW)|0,a=d[((j*GS+8)*W+i*GS+8)*4+3];if(PROT[k]>=0&&S.vz&&S.vz[PROT[k]])continue;if(a>15){any=true;E[k]+=Math.min(1,a/140)*SENS[k]*dt/18;}}
+  if(any){S.eryOn=true;S.simT+=dt*12;}
+  const id=ecx.createImageData(GW,GH);for(let k=0;k<E.length;k++){const e=Math.min(1,E[k]);id.data[k*4]=225;id.data[k*4+1]=55;id.data[k*4+2]=55;id.data[k*4+3]=e*120;}
+  ecx.putImageData(id,0,0);const g=L.ery.x;g.clearRect(0,0,W,H);g.imageSmoothingEnabled=true;g.drawImage(ec,0,0,W,H);
+  for(const k of FACEC)if(E[k]>1.15){const i=k%GW,j=(k/GW)|0;for(let n=0;n<4;n++){g.fillStyle='rgba(255,255,255,.75)';g.beginPath();g.arc(i*GS+rnd(0,16),j*GS+rnd(0,16),rnd(2,4),0,7);g.fill();}}
+  clipMask(L.ery);
+  if(step()&&step().meter)showMeter();}
+function eryStats(){let s=0,f=0;for(const k of FACEC){s+=Math.min(1.2,E[k]);if(E[k]>1.15)f++;}return {mean:s/FACEC.length,frost:f/FACEC.length};}
+function showMeter(){const st=eryStats(),m=$('meter');m.style.display='block';const sec=Math.round(S.simT),mm=(sec/60)|0,ss=sec%60;
+  $('mt').textContent=`Экспозиция ${mm}:${String(ss).padStart(2,'0')} · эритема ${Math.round(st.mean*100)}%`+(st.frost>0?` · фрост ${Math.round(st.frost*100)}% лица`:'');
+  $('mk').style.left=clamp(st.mean/1.2*100,0,100)+'%';const z=$('mz');z.style.display=EXAM?'none':'block';z.style.left=(.5/1.2*100)+'%';z.style.width=(.4/1.2*100)+'%';}
+const VZ=[[322,394],[398,394],[318,522],[402,522],[290,614],[430,614]];
+PROCS.peel={id:'peel',name:'Поверхностный химический пилинг',tools:['prep','vas','abrush','neut','spf'],
+ setup(){eryInit();const cl=S.career?{ok:true,name:'',notes:[]}:CLIENTS[(Math.random()*CLIENTS.length)|0];S.client=cl;S.vz=VZ.map(()=>false);
+  const d=L.dirt;for(const [x,y,r] of [[360,300,90],[360,480,50],[360,710,50],[260,520,50],[460,520,50]]){dab(d,x,y,r,'255,250,225',.35);dab(d,x,y,r*1.4,'225,200,130',.15);}clipMask(d);
+  if(cl.sunburn){tintFace(L.red,'225,90,70',.28);for(let i=0;i<40;i++){const p=PTS[(Math.random()*PTS.length)|0];dab(L.red,p%W,(p/W)|0,rnd(6,12),'255,240,230',.5);}}},
+ steps:[
+  {title:'Сбор анамнеза',hint:'Прочитайте карточку клиентки и решите, можно ли сегодня делать пилинг.',tools:[],quiz:true,anam:true,
+   enter(){const cl=S.client;showOv(`<div class="card"><h2>Карточка клиентки</h2><div class="client"><div><b>${cl.name}</b></div>${cl.notes.map(n=>'<div>• '+n+'</div>').join('')}</div><p class="small">Посмотрите и на лицо клиентки. Пилинг: гликолевая кислота 35%.</p><div class="row"><button class="btn red" id="qNo">Отказать</button><button class="btn" id="qYes">Проводить</button></div></div>`);
+    $('qYes').onclick=()=>{hideOv();if(S.client.ok){SND.ok();next();}else{mistake('contra',60,'Пропущено противопоказание. '+S.client.why);finish('Процедуру пришлось остановить: '+S.client.why);}};
+    $('qNo').onclick=()=>{hideOv();if(!S.client.ok){SND.ok();finish('Верный отказ. '+S.client.why,true);}else{mistake('refuse',30,'Противопоказаний не было: отказ необоснован, клиентка ушла без процедуры.');finish('Противопоказаний не было: можно было проводить.');}};},
+   progress(){return 0;}},
+  kErase({title:'Демакияж и обезжиривание',hint:'Протрите лицо обезжиривающим лосьоном: кислота должна проникать равномерно, кожный жир мешает.',tool:'prep',layer:'dirt',r:42,str:.22,left:.04}),
+  {title:'Защита чувствительных зон',hint:'Нанесите вазелин на зоны, где кислота затекает и обжигает: уголки глаз, крылья носа, углы рта.',tools:['vas'],
+   enter(){S.vzShow=true;},
+   down(x,y){VZ.forEach((z,i)=>{if(!S.vz[i]&&dist(x,y,z[0],z[1])<30){S.vz[i]=true;SND.tick();}});},
+   progress(){return S.vz.filter(Boolean).length/VZ.length;}},
+  kPaint({title:'Нанесение кислоты',hint:'Быстро и равномерно нанесите кислоту кистью: лоб → щёки → нос → подбородок. Экспозиция уже идёт!',tool:'abrush',layer:'acid',r:34,col:'245,228,150',a:.3,th:60,need:.88}),
+  kSpray({title:'Нейтрализация',meter:true,hint:'Следите за кожей. Нейтрализуйте, когда эритема станет равномерной розовой (зелёная зона), и сразу, если появились белые участки (фрост).',tool:'neut',erase:'acid',left:.03,pcol:'230,220,255',
+    after(){const st=eryStats();
+      if(st.frost>.03)mistake('frost',25,'Обширный фрост: кислота проникла слишком глубоко. Нейтрализовать нужно при первых белых участках, иначе риск ожога и гиперпигментации.');
+      else if(st.frost>0)mistake('frost1',5,'Единичные участки фроста: на грани. В зонах с тонкой кожей (у глаз, носа, рта) реакция наступает раньше.');
+      if(st.mean<.4)mistake('early',15,'Нейтрализация слишком рано: эритема слабая, эффект пилинга будет минимальным.');
+      else if(st.frost<=.03)toast('Хорошая конечная точка: равномерная эритема.','good',3500);}}),
+  kPaint({title:'Постпилинговый уход',hint:'Нанесите крем с SPF 50. После пилинга кожа фоточувствительна.',tool:'spf',layer:'cream',r:38,col:'255,255,255',a:.2,th:40,need:.8,
+   enter(){S.layerName='cream';for(let k=0;k<E.length;k++)E[k]*=.75;}})
+ ],
+ lessons:['Перед пилингом обязателен анамнез: активный герпес, свежий загар или ожог, недавний изотретиноин, повреждения кожи — противопоказания.','Вазелин защищает уголки глаз, крылья носа и углы рта.','Гликолевую кислоту нейтрализуют. Ориентиры: время экспозиции и реакция кожи; фрост — сигнал нейтрализовать немедленно.','После пилинга: SPF 50, без ретиноидов и скрабов несколько дней.']};
+
+/* ---------- Процедура 3: массаж ---------- */
+const LN0=[
+ {n:'Лоб: от центра к вискам',p:[[360,300],[300,292],[245,302],[200,325]]},
+ {n:'Верхнее веко: от внутреннего угла к наружному',p:[[318,378],[285,366],[252,376]]},
+ {n:'Нижнее веко: от наружного угла к внутреннему',p:[[250,404],[285,414],[318,404]]},
+ {n:'Спинка носа: от переносицы к кончику',p:[[360,395],[360,450],[360,500]],single:1},
+ {n:'От крыльев носа к верху уха',p:[[322,520],[270,480],[200,440],[160,425]]},
+ {n:'От углов рта к козелку',p:[[290,622],[240,580],[190,520],[162,470]]},
+ {n:'От центра подбородка к мочке уха',p:[[360,722],[290,705],[220,640],[170,525]]}];
+function buildLines(){const out=[];for(const l of LN0){out.push({n:l.n,p:l.p});if(!l.single)out.push({n:l.n,p:l.p.map(([x,y])=>[W-x,y])});}
+  for(const l of out){l.len=[0];for(let i=1;i<l.p.length;i++)l.len.push(l.len[i-1]+dist(...l.p[i-1],...l.p[i]));l.tot=l.len[l.len.length-1];}return out;}
+function proj(l,x,y){let best={d:1e9,t:0};for(let i=1;i<l.p.length;i++){const [ax,ay]=l.p[i-1],[bx,by]=l.p[i],dx=bx-ax,dy=by-ay,L2=dx*dx+dy*dy;let u=clamp(((x-ax)*dx+(y-ay)*dy)/L2,0,1);const d=dist(x,y,ax+dx*u,ay+dy*u);if(d<best.d)best={d,t:(l.len[i-1]+u*Math.sqrt(L2))/l.tot};}return best;}
+PROCS.mass={id:'mass',name:'Массаж лица по массажным линиям',tools:['mcream','hands','napkin'],
+ setup(){S.lines=buildLines();S.li=0;},
+ steps:[
+  kPaint({title:'Нанесение массажного крема',hint:'Нанесите крем по всему лицу: руки должны скользить без растяжения кожи.',tool:'mcream',layer:'prod',r:38,col:'255,248,232',a:.28,th:50,need:.8}),
+  {title:'Массажные линии',hint:'',tools:['hands'],
+   enter(){S.li=0;S.tr=null;this.upd();},
+   upd(){const l=S.lines[S.li];if(l){$('sd').textContent=EXAM?`Линия ${S.li+1} из ${S.lines.length}. Проведите в правильном направлении.`:`${l.n}. Ведите от точки ● по стрелке.`;}},
+   down(x,y){const l=S.lines[S.li];if(!l)return;const p=proj(l,x,y);if(p.d<32)S.tr={t0:p.t,max:p.t,min:p.t};else toast(EXAM?'Найдите линию на лице':'Начните от зелёной точки','',1200);},
+   move(x,y){const l=S.lines[S.li],tr=S.tr;if(!l||!tr)return;const p=proj(l,x,y);
+     if(p.d>44){S.tr=null;toast('Сошли с линии, ещё раз','',1200);return;}
+     tr.max=Math.max(tr.max,p.t);tr.min=Math.min(tr.min,p.t);
+     if(tr.t0-tr.min>.3){S.tr=null;mistake('dir'+S.li,6,'Против массажной линии: так кожа растягивается. '+l.n+'.');return;}
+     if(tr.t0<.3&&tr.max>.93){S.tr=null;S.li++;SND.ok();this.upd();}},
+   drawExtra(c){S.lines.forEach((l,i)=>{if(i>S.li)return;c.save();c.lineCap='round';c.lineJoin='round';
+      if(i<S.li){c.strokeStyle='rgba(31,143,133,.35)';c.lineWidth=4;c.setLineDash([]);}else{c.strokeStyle='rgba(31,79,75,.55)';c.lineWidth=5;c.setLineDash([10,10]);}
+      c.beginPath();l.p.forEach(([x,y],k)=>k?c.lineTo(x,y):c.moveTo(x,y));c.stroke();c.setLineDash([]);
+      if(i===S.li){const tr=S.tr;if(tr&&tr.t0<.3){c.strokeStyle='#2fa596';c.lineWidth=7;c.beginPath();let acc=0;c.moveTo(...l.p[0]);for(let k=1;k<l.p.length;k++){const seg=l.len[k]-l.len[k-1];const lim=tr.max*l.tot;if(l.len[k]<=lim)c.lineTo(...l.p[k]);else{const u=(lim-l.len[k-1])/seg;c.lineTo(l.p[k-1][0]+(l.p[k][0]-l.p[k-1][0])*u,l.p[k-1][1]+(l.p[k][1]-l.p[k-1][1])*u);break;}}c.stroke();}
+        if(!EXAM){const [sx,sy]=l.p[0];c.fillStyle='#2fa596';c.beginPath();c.arc(sx,sy,9,0,7);c.fill();const a=l.p[l.p.length-1],b=l.p[l.p.length-2],an=Math.atan2(a[1]-b[1],a[0]-b[0]);c.fillStyle='rgba(31,79,75,.8)';c.beginPath();c.moveTo(a[0]+Math.cos(an)*14,a[1]+Math.sin(an)*14);c.lineTo(a[0]+Math.cos(an+2.5)*14,a[1]+Math.sin(an+2.5)*14);c.lineTo(a[0]+Math.cos(an-2.5)*14,a[1]+Math.sin(an-2.5)*14);c.fill();}}
+      c.restore();});},
+   progress(){return S.li/S.lines.length;}},
+  kErase({title:'Завершение',hint:'Снимите остатки крема салфеткой.',tool:'napkin',layer:'prod',r:42,str:.25,left:.05})
+ ],
+ lessons:['Массаж выполняют по массажным линиям — направлениям наименьшего растяжения кожи.','Лоб — от центра к вискам. Верхнее веко — от внутреннего угла к наружному, нижнее — от наружного к внутреннему.','Щёки — от крыльев носа и углов рта к ушам, подбородок — от центра к мочкам ушей.','Противопоказания к массажу: воспалительные элементы, гнойничковые и инфекционные заболевания кожи, лихорадка.']};
+
+/* ---------- Движок ---------- */
+function startProc(id,opt){opt=opt||{};
+  for(const k of ['red','ery','dirt','acid','prod','wet','cream'])clearL(L[k]);if(!opt.career)clearL(L.cond);
+  S={proc:PROCS[id],si:-1,tool:null,score:100,mistakes:[],keys:new Set(),lesions:[],steamed:false,chk:0,adv:false,active:false,career:!!opt.career,case:opt.case||null,harmless:!!opt.harmless,act:id};E=null;parts=[];
+  S.steps=S.proc.steps.filter(s=>!(S.career&&s.anam));
+  S.proc.setup();$('ptitle').textContent=S.proc.name;$('score').textContent=100;
+  buildBar();hideOv();next();}
+function buildBar(){const b=$('bar');b.innerHTML='';for(const id of S.proc.tools){const d=document.createElement('div');d.className='tool';d.dataset.id=id;
+  const c=document.createElement('canvas');c.width=56;c.height=56;const ic=ICON[id];drawTool(c.getContext('2d'),id,ic[0],ic[1],ic[2]);
+  d.appendChild(c);d.appendChild(document.createTextNode(TOOLS[id].n));d.onclick=()=>{S.tool=id;audioInit();SND.tick();markBar();};b.appendChild(d);}markBar();}
+function markBar(){const st=step();const need=st?(st.hl||st.tools||[]):[];for(const d of $('bar').children){d.classList.toggle('sel',d.dataset.id===S.tool);d.classList.toggle('need',!EXAM&&need.includes(d.dataset.id));}}
+function next(){const prev=step();if(prev&&prev.after)prev.after();
+  S.si++;S.adv=false;S.active=false;$('meter').style.display='none';
+  const st=step();if(!st){finish();return;}
+  $('sn').textContent=`Шаг ${S.si+1} из ${S.steps.length}`;$('sh').textContent=st.title;$('sd').textContent=st.hint||'';$('pb').style.width='0%';
+  st.enter&&st.enter();if(st.meter)showMeter();markBar();}
+function finish(note,goodRefuse){S.done=true;if(S.career){careerFinish();return;}const sc=S.score,stars=sc>=90?3:sc>=70?2:sc>=40?1:0;SND.ok();
+  showOv(`<div class="card"><h2>${S.proc.name}</h2><div class="stars">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</div><p><b>Баллы: ${sc} из 100</b></p>
+  ${note?`<p>${note}</p>`:''}
+  ${S.mistakes.length?`<p><b>Ошибки:</b></p><ul>${S.mistakes.map(m=>'<li class="mist">'+m+'</li>').join('')}</ul>`:'<p>Без ошибок.</p>'}
+  <p><b>Что важно запомнить:</b></p><ul>${S.proc.lessons.map(m=>'<li>'+m+'</li>').join('')}</ul>
+  <div class="row"><button class="btn alt" id="fM">Меню</button><button class="btn" id="fR">Ещё раз</button></div></div>`);
+  $('fM').onclick=training;$('fR').onclick=()=>startProc(S.proc.id);}
+function showOv(h){const o=$('ov');o.innerHTML=h;o.classList.remove('hide');}
+function hideOv(){$('ov').classList.add('hide');}
+function training(){S={proc:null};$('ptitle').textContent='Кабинет косметолога';$('bar').innerHTML='';$('sn').textContent='';$('sh').textContent='Выберите процедуру';$('sd').textContent='';$('meter').style.display='none';$('pb').style.width='0%';
+  for(const k of ['red','ery','dirt','acid','prod','wet','cream'])clearL(L[k]);
+  showOv(`<div class="card"><h1>Тренировка процедур</h1><p>Выберите инструмент внизу и работайте прямо по лицу клиентки.</p>
+  <button class="pbtn" data-p="clean"><b>🧴 Механическая чистка лица</b>Демакияж, распаривание, экстракция комедонов и пустул, маска, SPF.</button>
+  <button class="pbtn" data-p="peel"><b>🧪 Химический пилинг</b>Анамнез и противопоказания, защита зон, кислота, нейтрализация по эритеме.</button>
+  <button class="pbtn" data-p="mass"><b>👐 Массаж по массажным линиям</b>Направления движений на лбу, веках, щеках и подбородке.</button>
+  <button class="pbtn" data-p="botox"><b>💉 Ботулинотерапия</b>Точки межбровья и «гусиных лапок», дозы, опасная зона над глазом.</button>
+  <button class="pbtn" data-p="biorev"><b>💧 Биоревитализация</b>Папульная техника: объём и шаг папул.</button>
+  <button class="pbtn" data-p="filler"><b>👄 Контурная пластика губ</b>Объём по точкам, симметрия, пропорции, осложнения.</button>
+  <button class="pbtn" data-p="laser"><b>🔴 Лазерная эпиляция</b>Фототип, параметры, импульсы без перекрытий.</button>
+  <button class="pbtn" data-p="micro"><b>⚡ Микротоки</b>Сила тока, электроды по массажным линиям.</button>
+  <button class="pbtn" data-p="cryo"><b>❄️ Криодеструкция</b>Себорейный кератоз: время заморозки по ореолу.</button>
+  <button class="pbtn" data-p="dars"><b>🟣 Дарсонваль</b>Мощность, контактная методика, искра на пустулы.</button>
+  <button class="pbtn" data-p="meso"><b>💉 Мезотерапия</b>Техника наппаж: глубина и равномерность.</button>
+  <label class="chk"><input type="checkbox" id="ex" ${EXAM?'checked':''}> Режим экзамена: без подсказок по инструментам и направлениям</label>
+  <div class="row"><button class="btn alt" id="tBack">← Назад</button></div></div>`);
+  $('tBack').onclick=menu;$('ex').onchange=e=>{EXAM=e.target.checked;};
+  for(const b of document.querySelectorAll('.pbtn'))b.onclick=()=>{audioInit();startProc(b.dataset.p);};}
+$('bMenu').onclick=()=>menu();$('bRe').onclick=()=>{if(S.proc&&!S.career)startProc(S.proc.id);};
+
+/* ================= КАРЬЕРА И ДИАГНОСТИКА ================= */
+TOOLS.derm={n:'Дерматоскоп'};TOOLS.blot={n:'Себум-тест'};TOOLS.card={n:'Карточка'};TOOLS.dx={n:'Диагноз'};
+ICON.derm=[20,40,.55];ICON.blot=[28,28,.75];
+const _dt=drawTool;
+drawTool=function(c,id,x,y,s){
+  if(id==='derm'){c.save();c.translate(x,y);c.scale(s,s);c.fillStyle='#3b4650';c.beginPath();c.roundRect(14,-80,16,70,6);c.fill();
+    c.fillStyle='#55626d';c.beginPath();c.arc(0,0,22,0,7);c.fill();c.fillStyle='rgba(170,210,240,.75)';c.beginPath();c.arc(0,0,16,0,7);c.fill();
+    c.fillStyle='rgba(255,255,255,.6)';c.beginPath();c.arc(-5,-5,5,0,7);c.fill();c.restore();return;}
+  if(id==='blot'){c.save();c.translate(x,y);c.scale(s,s);c.rotate(-.2);c.fillStyle='#f6efd9';c.strokeStyle='#d8cba5';c.lineWidth=2;c.beginPath();c.rect(-22,-28,44,56);c.fill();c.stroke();c.restore();return;}
+  if(id==='card'||id==='dx'){c.save();c.font='34px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(id==='card'?'📋':'🩺',28,28);c.restore();return;}
+  _dt(c,id,x,y,s);};
+ICON.card=[0,0,1];ICON.dx=[0,0,1];
+
+const DX={healthy:'Здоровая кожа (усталость, отёки)',comedo:'Акне, комедональная форма',pp:'Акне, папуло-пустулёзная форма',ros:'Розацеа',seb:'Себорейный дерматит',pia:'Постакне: пигментные пятна',mel:'Подозрительное пигментное образование'};
+const SKIN={oily:'Жирная',comb:'Комбинированная',norm:'Нормальная',dry:'Сухая'};
+const ACT={clean:'Механическая чистка',peel:'Гликолевый пилинг',mass:'Массаж лица',derm:'Направить к дерматологу',onco:'Направить к онкологу',refuse:'Отказать / перенести (противопоказание)',coll:'Направить к коллеге (нет оборудования)'};
+const PRICE={mass:120,clean:200,peel:300},CONSULT=40;
+const LEVELS=[{n:'Маленький кабинет',k:1,rent:40},{n:'Студия красоты',k:1.6,rent:120},{n:'Своя клиника',k:2.4,rent:250}];
+const SHOP=[
+ {id:'steam',n:'Вапоризатор и набор для чистки',p:300,d:'Открывает механическую чистку.'},
+ {id:'peelkit',n:'Набор для пилинга',p:600,d:'Гликолевая кислота 35% и нейтрализатор. Открывает пилинг.'},
+ {id:'aroma',n:'Музыка и аромадиффузор',p:200,d:'+5% к стоимости процедур.'},
+ {id:'couch',n:'Удобная кушетка',p:350,d:'+10% к стоимости процедур.'},
+ {id:'studio',n:'Переезд в студию',p:1500,rep:60,d:'Цены ×1.6, аренда 120 в день.'},
+ {id:'clinic',n:'Своя клиника',p:4000,rep:75,need:'studio',d:'Цены ×2.4, аренда 250 в день. Главная цель!'}];
+const NAMES=['Алина','Мадина','Дилноза','Камила','Севара','Нигора','Ольга','Шахзода','Гульнора','Екатерина','Малика','Зарина','Анна','Феруза','Лола','Марина','Нодира','Юлия'];
+const CLIENTS_PER_DAY=3;
+const SKEY='kk_career_v1';
+function defSave(){return {money:200,rep:50,day:1,served:0,level:0,owned:{},stats:{clients:0,dxOk:0,actOk:0,onco:0},dayIncome:0,won:false};}
+let G=(()=>{try{const d=JSON.parse(localStorage.getItem(SKEY)||'null');return d?Object.assign(defSave(),d):defSave();}catch(e){return defSave();}})();
+function save(){try{localStorage.setItem(SKEY,JSON.stringify(G));}catch(e){}}
+let canDo=a=>a==='mass'||(a==='clean'&&G.owned.steam)||(a==='peel'&&G.owned.peelkit);
+let isProc=a=>a==='mass'||a==='clean'||a==='peel';
+function mult(){return LEVELS[G.level].k*(1+(G.owned.couch?.1:0)+(G.owned.aroma?.05:0))*(.7+G.rep/166);}
+
+const CASES=[
+ {id:'comedo',w:3,dx:'comedo',skin:['oily','comb'],ok:['clean','peel'],harmless:['mass'],
+  req:'Чёрные точки на носу и подбородке, хочу почистить лицо.',
+  why:'Открытые и закрытые комедоны без выраженного воспаления: показана механическая чистка, подойдёт и поверхностный пилинг.',
+  les:[['open','nose',8],['open','chin',3],['closed','fore',2],['closed','chin',2]]},
+ {id:'comedo_nev',w:1.5,dx:'comedo',skin:['oily','comb'],ok:['clean','peel'],harmless:['mass'],nevus:'ok',
+  req:'Забиты поры на носу, хочу чистку. На щеке родинка с детства, не меняется.',
+  why:'Комедоны без воспаления: показана чистка или пилинг. Родинка симметричная, однородная, с регулярной сетью и не меняется: признаков злокачественности нет, но при чистке её обходят.',
+  over:'Невус доброкачественный (симметрия, однородный цвет, регулярная сеть, не меняется). Направление было необязательным, хотя при сомнениях перестраховка допустима.',
+  les:[['open','nose',7],['open','chin',3],['closed','chin',2]]},
+ {id:'pp',w:2,dx:'pp',skin:['oily'],ok:['derm'],harm:['clean','peel','mass'],
+  req:'Болезненные прыщи на щеках и лбу. Хочу чистку, чтобы всё выдавить.',
+  why:'Множественные папулы и пустулы: воспалительное акне средней степени. Его лечит дерматолог наружными и при необходимости системными препаратами. Чистка и массаж при активном воспалении травмируют кожу и повышают риск рубцов.',
+  comp:'Через неделю клиентка вернулась: воспаление усилилось, появились новые пустулы и застойные пятна.',
+  les:[['papule','lc',3],['papule','rc',3],['pustule','lc',2],['pustule','rc',2],['pustule','fore',1],['papule','chinS',2],['open','nose',3]]},
+ {id:'ros',w:2,dx:'ros',skin:['norm','dry'],ok:['derm'],harm:['clean','peel','mass'],
+  req:'Лицо постоянно краснеет, особенно от горячего, и появились прыщики. Хочу чистку.',
+  why:'Розацеа: стойкая эритема центральной части лица, телеангиэктазии, папулы и пустулы без комедонов (главное отличие от акне). Распаривание, механическая чистка, массаж и гликолевый пилинг обостряют процесс. Нужно лечение у дерматолога.',
+  comp:'После процедуры покраснение держалось несколько дней, появились новые папулы: обострение розацеа.',
+  les:[['papule','lc',2],['papule','rc',2],['pustule','rc',1]]},
+ {id:'seb',w:2,dx:'seb',skin:['oily','comb'],ok:['derm'],harm:['clean','peel','mass'],
+  req:'Шелушение и покраснение у носа и бровей, чешется. Хочу пилинг, чтобы убрать шелушение.',
+  why:'Себорейный дерматит: эритема и жирные желтоватые чешуйки в себорейных зонах (носогубные складки, крылья носа, брови). Нужно лечение у дерматолога. Пилинг и чистка на воспалённой коже противопоказаны.',
+  comp:'После процедуры кожа воспалилась сильнее, усилились зуд и шелушение.',les:[]},
+ {id:'mel',w:1.5,dx:'mel',skin:['norm','comb','dry'],ok:['onco','derm'],harm:['clean','peel','mass'],nevus:'bad',
+  req:'Хочу пилинг для сияния кожи. На щеке есть родинка, за год стала больше, но это неважно.',
+  why:'Пигментное образование с признаками ABCDE: асимметрия, неровные края, несколько цветов, диаметр больше 6 мм, рост за последний год. При дерматоскопии атипичная сеть, бело-голубая вуаль и неравномерные полосы по краю. Нужна срочная консультация онколога (дерматоонколога), процедуры откладывают.',
+  comp:'Процедуру провели, образование врачу не показали. Через полгода клиентке диагностировали меланому на более поздней стадии.',les:[]},
+ {id:'pia',w:2,dx:'pia',skin:['norm','comb'],ok:['peel'],harmless:['clean','mass'],
+  req:'Остались пятна после прыщей, кожа тусклая.',why:'Пятна постакне без активного воспаления: показан курс поверхностных пилингов.',les:[]},
+ {id:'healthy',w:2,dx:'healthy',skin:['norm','dry'],ok:['mass'],harmless:['peel','clean'],
+  req:'Отёки по утрам и усталый вид. Хочу освежить лицо и расслабиться.',why:'Здоровая кожа без воспаления: подойдёт массаж лица по массажным линиям.',les:[]},
+ {id:'herpes',w:1,base:['pia','healthy'],ok:['refuse'],harm:['clean','peel','mass'],herpes:true,anam:'Вчера на губе появились пузырьки, щиплет.',
+  why:'Активный герпес — противопоказание к процедурам на лице: риск распространения инфекции. Процедуру переносят до полного заживления.',comp:'Через два дня герпетические высыпания распространились на щёку.'},
+ {id:'iso',w:1,base:['pia'],ok:['refuse'],harmless:['mass'],harm:['clean','peel'],anam:'Месяц назад закончила курс изотретиноина.',
+  why:'После изотретиноина пилинги и механическую чистку традиционно откладывают примерно на 6 месяцев: кожа истончена и хуже заживает. Окончательное решение за врачом.',comp:'После процедуры кожа долго не заживала, остались эрозии.'},
+ {id:'sun',w:1,base:['pia','healthy'],ok:['refuse'],harm:['clean','peel','mass'],sunburn:true,anam:'3 дня назад вернулась с моря, кожа красная и шелушится.',
+  why:'Свежий солнечный ожог — противопоказание: процедура усилит повреждение, высок риск гиперпигментации.',comp:'После процедуры появилось жжение, а через неделю пятна гиперпигментации.'}];
+
+function genFrom(spec,nevus){
+  const R={nose:[326,394,448,515],chin:[320,400,682,738],fore:[285,435,272,318],lc:[215,292,485,600],rc:[428,505,485,600],chinS:[300,420,668,720]};
+  const out=[];
+  if(nevus)out.push({type:'nevus',bad:nevus==='bad',x:470,y:560,r:nevus==='bad'?13:8,state:'intact',at:0,irr:0,seed:Math.random()*6});
+  for(const [type,reg,n] of spec)for(let k=0;k<n;k++){for(let t=0;t<80;t++){const r=R[reg],x=rnd(r[0],r[1]),y=rnd(r[2],r[3]);
+    if(!inMask(x,y)||out.some(l=>dist(l.x,l.y,x,y)<(type==='open'&&l.type==='open'?17:26)))continue;
+    out.push({type,x,y,r:type==='open'?rnd(2.6,4):type==='closed'?rnd(4.5,5.5):rnd(9,12),state:'intact',at:0,ang:rnd(-2.6,-.6),irr:0});break;}}
+  return out;}
+function drawNevus(c,l){c.save();c.translate(l.x,l.y);
+  if(!l.bad){const g=c.createRadialGradient(0,0,0,0,0,l.r);g.addColorStop(0,'#7a4a2c');g.addColorStop(.8,'#8d5a38');g.addColorStop(1,'rgba(141,90,56,0)');c.fillStyle=g;c.beginPath();c.arc(0,0,l.r,0,7);c.fill();}
+  else{c.beginPath();for(let i=0;i<=40;i++){const a=i/40*Math.PI*2,r=l.r*(1+.28*Math.sin(2*a+l.seed)+.16*Math.sin(5*a+l.seed*2));i?c.lineTo(Math.cos(a)*r,Math.sin(a)*r):c.moveTo(Math.cos(a)*r,Math.sin(a)*r);}c.closePath();
+    c.fillStyle='#8a5634';c.fill();c.fillStyle='#2b1a12';c.beginPath();c.ellipse(-3,-2,6,4,.5,0,7);c.fill();c.fillStyle='rgba(95,110,140,.8)';c.beginPath();c.ellipse(4,4,5,4,0,0,7);c.fill();c.fillStyle='rgba(200,120,110,.7)';c.beginPath();c.arc(7,-6,3,0,7);c.fill();}
+  c.restore();}
+
+let buildCase=function(){
+  const tot=CASES.reduce((a,c)=>a+c.w,0);let r=Math.random()*tot,t=CASES[0];for(const c of CASES){r-=c.w;if(r<=0){t=c;break;}}
+  let cs;
+  if(t.base){const bid=t.base[(Math.random()*t.base.length)|0],b=CASES.find(c=>c.id===bid);cs=Object.assign({},b,{id:t.id,ok:t.ok,harm:t.harm||[],harmless:t.harmless||[],why:t.why,comp:t.comp,herpes:t.herpes,sunburn:t.sunburn,anam:t.anam,over:null,nevus:null});}
+  else cs=Object.assign({harm:[],harmless:[]},t);
+  cs.skinT=cs.skin[(Math.random()*cs.skin.length)|0];
+  cs.name=NAMES[(Math.random()*NAMES.length)|0]+', '+(18+((Math.random()*30)|0))+' лет';
+  cs.lesions=genFrom(cs.les||[],cs.nevus);
+  cs.notes=[cs.anam||'Аллергии нет, лекарства не принимает.'];
+  return cs;}
+
+let drawCond=function(cs){const g=L.cond;clearL(g);
+  if(cs.skinT==='oily'||cs.skinT==='comb'){for(const [x,y,r] of [[360,300,80],[360,470,38],[360,515,30],[360,712,42]])dab(g,x,y,r,'255,255,240',.3);
+    if(cs.skinT==='oily'){for(const [x,y] of [[255,530],[465,530]])dab(g,x,y,58,'255,255,240',.22);for(let i=0;i<500;i++){const p=PTS[(Math.random()*PTS.length)|0];g.x.fillStyle='rgba(110,65,45,.13)';g.x.beginPath();g.x.arc(p%W,(p/W)|0,1.3,0,7);g.x.fill();}}}
+  if(cs.skinT==='dry'){tintFace(g,'205,195,185',.1);for(let i=0;i<70;i++){const x=rnd(200,520),y=rnd(280,650);if(!inMask(x,y))continue;g.x.fillStyle='rgba(255,252,245,.75)';g.x.beginPath();g.x.moveTo(x,y);g.x.lineTo(x+rnd(3,7),y+rnd(-2,2));g.x.lineTo(x+rnd(1,5),y+rnd(2,5));g.x.fill();}}
+  if(cs.dx==='ros'){for(const [x,y,r] of [[255,530,70],[465,530,70],[360,490,40],[360,710,40],[360,300,45]])dab(g,x,y,r,'215,70,70',.33);
+    g.x.strokeStyle='rgba(190,40,45,.55)';g.x.lineWidth=1.2;for(let i=0;i<22;i++){const s=i%2?1:-1;let x=360+s*rnd(30,120),y=rnd(470,580);g.x.beginPath();g.x.moveTo(x,y);for(let k=0;k<5;k++){x+=rnd(-8,8)+s*4;y+=rnd(-6,6);g.x.lineTo(x,y);}g.x.stroke();}}
+  if(cs.dx==='seb'){cs.seb=[];const segs=[[[320,530],[300,560],[294,600]],[[400,530],[420,560],[426,600]],[[330,350],[345,342]],[[390,350],[375,342]],[[340,505],[330,520]],[[380,505],[390,520]]];
+    for(const sg of segs)for(let i=1;i<sg.length;i++)for(let t=0;t<=1;t+=.2){const x=sg[i-1][0]+(sg[i][0]-sg[i-1][0])*t,y=sg[i-1][1]+(sg[i][1]-sg[i-1][1])*t;cs.seb.push([x,y]);dab(g,x,y,20,'215,80,70',.25);}
+    for(const [x,y] of cs.seb){if(Math.random()<.6){g.x.fillStyle='rgba(240,222,150,.85)';g.x.beginPath();g.x.ellipse(x+rnd(-8,8),y+rnd(-8,8),rnd(2,4.5),rnd(1.5,3),rnd(0,3),0,7);g.x.fill();}}}
+  if(cs.dx==='pia'){cs.mac=[];for(let i=0;i<11;i++){for(let t=0;t<40;t++){const x=rnd(215,505),y=rnd(480,720);if(!inMask(x,y)||Math.abs(x-360)<60&&y<640)continue;cs.mac.push([x,y]);dab(g,x,y,rnd(8,13),'150,95,65',.42);break;}}}
+  if(cs.sunburn){tintFace(g,'225,90,70',.28);for(let i=0;i<50;i++){const p=PTS[(Math.random()*PTS.length)|0];dab(g,p%W,(p/W)|0,rnd(5,10),'255,245,235',.5);}}
+  clipMask(g);}
+
+/* ----- дерматоскопия ----- */
+const DERMO_TXT={nevok:'Симметричная регулярная пигментная сеть, однородный цвет, сеть истончается к краю.',nevbad:'Асимметрия, атипичная сеть, несколько цветов, бело-голубая вуаль, неравномерные полосы по краю.',
+ comedo:'Расширенные устья фолликулов с коричнево-жёлтыми роговыми пробками.',pust:'Желтоватое бесструктурное содержимое в центре на розовом фоне.',pap:'Розово-красная бесструктурная зона, сосуды по периферии.',
+ ros:'Полигональная сеть линейных сосудов на эритематозном фоне.',seb:'Желтоватые чешуйки и точечные сосуды, расположенные пятнами.',herpes:'Сгруппированные пузырьки на эритематозном основании.',
+ pia:'Бесструктурная светло-коричневая пигментация без сети.',norm:'Кожный рисунок без особенностей, равномерные устья фолликулов.',burn:'Диффузная эритема, мелкое шелушение.'};
+let dermoKind=function(x,y){const cs=S.case;
+  const nv=S.lesions.find(l=>l.type==='nevus');if(nv&&dist(x,y,nv.x,nv.y)<40)return nv.bad?'nevbad':'nevok';
+  const l=lesionAt(x,y);if(l)return l.type==='pustule'?'pust':l.type==='papule'?'pap':'comedo';
+  if(cs.herpes&&dist(x,y,425,600)<40)return 'herpes';
+  if(cs.sunburn)return 'burn';
+  if(cs.dx==='ros'&&((x-360)/165)**2+((y-520)/175)**2<1)return 'ros';
+  if(cs.dx==='seb'&&cs.seb&&cs.seb.some(p=>dist(x,y,p[0],p[1])<30))return 'seb';
+  if(cs.dx==='pia'&&cs.mac&&cs.mac.some(p=>dist(x,y,p[0],p[1])<25))return 'pia';
+  return 'norm';}
+let drawDermo=function(cv,kind){const c=cv.getContext('2d'),R=150;c.clearRect(0,0,300,300);c.save();c.beginPath();c.arc(R,R,R-4,0,7);c.clip();
+  c.fillStyle={ros:'#e59a90',seb:'#eab2a1',burn:'#e79c8c',pap:'#eab4a5',pust:'#eab4a5',herpes:'#e7a898'}[kind]||'#efcab2';c.fillRect(0,0,300,300);
+  c.strokeStyle='rgba(160,100,80,.2)';c.lineWidth=1.5;for(let i=0;i<18;i++){let x=rnd(0,300),y=rnd(0,300);c.beginPath();c.moveTo(x,y);for(let k=0;k<4;k++){x+=rnd(-60,60);y+=rnd(-60,60);c.lineTo(x,y);}c.stroke();}
+  for(let i=0;i<22;i++){c.fillStyle='rgba(255,242,232,.55)';c.beginPath();c.arc(rnd(10,290),rnd(10,290),rnd(2,3.5),0,7);c.fill();}
+  const blob=(x,y,r,col)=>{const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col);g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.beginPath();c.arc(x,y,r,0,7);c.fill();};
+  switch(kind){
+  case 'comedo':for(let i=0;i<9;i++){const x=rnd(40,260),y=rnd(40,260);c.fillStyle='rgba(150,95,60,.35)';c.beginPath();c.arc(x,y,11,0,7);c.fill();c.fillStyle='#e6cf8a';c.beginPath();c.arc(x,y,7,0,7);c.fill();c.fillStyle='#5a3a22';c.beginPath();c.arc(x,y,4.5,0,7);c.fill();}break;
+  case 'ros':{const P=[];for(let i=0;i<26;i++)P.push([rnd(0,300),rnd(0,300)]);c.strokeStyle='rgba(185,30,35,.85)';c.lineWidth=2;
+    for(const p of P){const nb=P.filter(q=>q!==p).sort((a,b)=>dist(...p,...a)-dist(...p,...b)).slice(0,3);for(const q of nb){c.beginPath();c.moveTo(...p);const mx=(p[0]+q[0])/2+rnd(-8,8),my=(p[1]+q[1])/2+rnd(-8,8);c.quadraticCurveTo(mx,my,...q);c.stroke();}}break;}
+  case 'seb':for(let i=0;i<9;i++){c.fillStyle='rgba(245,225,150,.85)';c.beginPath();c.ellipse(rnd(30,270),rnd(30,270),rnd(10,26),rnd(6,14),rnd(0,3),0,7);c.fill();}
+    for(let k=0;k<5;k++){const cx=rnd(50,250),cy=rnd(50,250);for(let i=0;i<9;i++){c.fillStyle='rgba(190,35,40,.85)';c.beginPath();c.arc(cx+rnd(-22,22),cy+rnd(-22,22),2.2,0,7);c.fill();}}break;
+  case 'pust':blob(150,150,110,'rgba(215,80,70,.6)');c.fillStyle='rgba(245,225,140,.95)';c.beginPath();c.ellipse(150,150,46,40,.3,0,7);c.fill();break;
+  case 'pap':blob(150,150,120,'rgba(210,70,65,.65)');c.strokeStyle='rgba(185,30,35,.7)';c.lineWidth=2;for(let i=0;i<8;i++){const a=rnd(0,7);c.beginPath();c.moveTo(150+Math.cos(a)*95,150+Math.sin(a)*95);c.lineTo(150+Math.cos(a+.3)*125,150+Math.sin(a+.3)*125);c.stroke();}break;
+  case 'herpes':blob(150,150,130,'rgba(215,70,65,.55)');for(let i=0;i<7;i++){const x=150+rnd(-60,60),y=150+rnd(-60,60);c.fillStyle='rgba(255,250,240,.75)';c.strokeStyle='rgba(180,90,80,.8)';c.lineWidth=2;c.beginPath();c.arc(x,y,rnd(14,22),0,7);c.fill();c.stroke();}break;
+  case 'pia':blob(150,150,110,'rgba(165,110,75,.6)');break;
+  case 'burn':for(let i=0;i<40;i++){c.fillStyle='rgba(255,250,240,.8)';c.beginPath();c.ellipse(rnd(0,300),rnd(0,300),rnd(3,8),rnd(1,3),rnd(0,3),0,7);c.fill();}break;
+  case 'nevok':{c.save();c.beginPath();c.arc(150,150,95,0,7);c.clip();const g=c.createRadialGradient(150,150,10,150,150,95);g.addColorStop(0,'#6d3f24');g.addColorStop(.75,'#8a5636');g.addColorStop(1,'rgba(160,110,80,.3)');c.fillStyle=g;c.fillRect(0,0,300,300);
+    for(let y=60;y<=240;y+=13)for(let x=60;x<=240;x+=13){const d=dist(x,y,150,150);if(d>95)continue;c.fillStyle=`rgba(225,180,150,${.35+d/95*.4})`;c.beginPath();c.arc(x+(y%26?6:0),y,3.6+d/95*1.5,0,7);c.fill();}c.restore();break;}
+  case 'nevbad':{const sd=rnd(0,6);c.save();c.beginPath();for(let i=0;i<=60;i++){const a=i/60*Math.PI*2,r=82*(1+.25*Math.sin(2*a+sd)+.15*Math.sin(5*a+sd*2));const x=140+Math.cos(a)*r,y=150+Math.sin(a)*r;i?c.lineTo(x,y):c.moveTo(x,y);}c.closePath();c.fillStyle='#7d4a2c';c.fill();c.clip();
+    for(let y=40;y<=260;y+=rnd(9,18))for(let x=40;x<=260;x+=rnd(9,20)){c.fillStyle='rgba(210,160,130,.55)';c.beginPath();c.arc(x,y,rnd(2,6),0,7);c.fill();}
+    blob(115,135,55,'rgba(25,15,10,.95)');blob(175,175,55,'rgba(110,135,175,.9)');blob(170,110,30,'rgba(250,245,245,.85)');blob(110,190,30,'rgba(200,110,105,.8)');
+    for(let i=0;i<14;i++){c.fillStyle='#120a06';c.beginPath();c.arc(rnd(70,220),rnd(70,230),rnd(2,4.5),0,7);c.fill();}c.restore();
+    c.strokeStyle='#3d2214';c.lineWidth=4;c.lineCap='round';for(let i=0;i<8;i++){const a=rnd(-.4,1.0),r=82*(1+.25*Math.sin(2*a+sd)+.15*Math.sin(5*a+sd*2));c.beginPath();c.moveTo(140+Math.cos(a)*r*.9,150+Math.sin(a)*r*.9);c.lineTo(140+Math.cos(a)*(r+rnd(15,30)),150+Math.sin(a)*(r+rnd(15,30)));c.stroke();}break;}
+  }
+  c.restore();c.strokeStyle='#26303a';c.lineWidth=8;c.beginPath();c.arc(R,R,R-4,0,7);c.stroke();}
+function showDermo(kind){showOv(`<div class="card" style="text-align:center"><h2>Дерматоскопия ×10</h2><canvas id="dmc" width="300" height="300" style="width:260px;height:260px"></canvas>
+  ${EXAM?'<p class="small">Режим экзамена: описание скрыто.</p>':`<p>${DERMO_TXT[kind]}</p>`}<div class="row"><button class="btn" id="dmx">Закрыть</button></div></div>`);
+  drawDermo($('dmc'),kind);$('dmx').onclick=hideOv;}
+function blotTest(x,y){const T=y<335||(Math.abs(x-360)<48&&y<560)||(Math.abs(x-360)<70&&y>660);const st=S.case.skinT;
+  const res={oily:['Крупные жирные пятна','Жирные пятна'],comb:['Жирные пятна','Чисто'],norm:['Едва заметные следы','Чисто'],dry:['Чисто, кожа стянута','Чисто, на салфетке мелкие чешуйки']}[st];
+  toast(`Себум-тест, ${T?'Т-зона':'щека'}: ${res[T?0:1]}`,'',3200);SND.tick();}
+
+/* ----- приём ----- */
+function newClient(){for(const k of ['red','ery','dirt','acid','prod','wet','cream'])clearL(L[k]);
+  const cs=buildCase();S={mode:'diag',case:cs,lesions:cs.lesions,tool:'derm',keys:new Set(),mistakes:[],score:100};parts=[];
+  drawCond(cs);$('ptitle').textContent=LEVELS[G.level].n+' · день '+G.day;$('score').textContent='💰'+Math.round(G.money);
+  $('sn').textContent=`Приём · клиент ${G.served+1} из ${CLIENTS_PER_DAY}`;$('sh').textContent='Осмотр: '+cs.name;
+  $('sd').textContent='Осмотрите кожу: дерматоскоп и себум-тест. Затем нажмите «Диагноз».';$('pb').style.width='0%';$('meter').style.display='none';
+  const b=$('bar');b.innerHTML='';for(const id of ['derm','blot','card','dx']){const d=document.createElement('div');d.className='tool';d.dataset.id=id;
+    const c=document.createElement('canvas');c.width=56;c.height=56;const ic=ICON[id];drawTool(c.getContext('2d'),id,ic[0],ic[1],ic[2]);d.appendChild(c);d.appendChild(document.createTextNode(TOOLS[id].n));
+    d.onclick=()=>{audioInit();if(id==='card')showCard();else if(id==='dx')openDx();else{S.tool=id;SND.tick();for(const e of b.children)e.classList.toggle('sel',e.dataset.id===id);}};b.appendChild(d);}
+  b.children[0].classList.add('sel');showCard();}
+function showCard(){const cs=S.case;showOv(`<div class="card"><h2>Новый клиент</h2><div class="client"><div><b>${cs.name}</b></div><div>Жалобы и запрос: «${cs.req}»</div><div>Анамнез: ${cs.notes.join(' ')}</div></div>
+  <p class="small">Осмотрите лицо. Дерматоскоп: нажмите на любой участок кожи или элемент. Себум-тест: нажмите на Т-зону и на щёку.</p><div class="row"><button class="btn" id="cOk">К осмотру</button></div></div>`);$('cOk').onclick=hideOv;}
+function diagDown(x,y){if(!S.tool)return;if(S.tool==='derm'){SND.tick();showDermo(dermoKind(x,y));}else if(S.tool==='blot')blotTest(x,y);}
+function radios(name,obj,dis){return Object.entries(obj).map(([k,v])=>{const d=dis&&dis(k);return `<label style="display:block;font-size:14px;margin:4px 0;${d?'opacity:.45':''}"><input type="radio" name="${name}" value="${k}" ${d?'disabled':''}> ${v}${d?' (нет оборудования)':''}</label>`;}).join('');}
+function openDx(){showOv(`<div class="card"><h2>Заключение</h2><p><b>Тип кожи</b></p>${radios('sk',SKIN)}<p><b>Состояние</b></p>${radios('dx',DX)}<p><b>Решение</b></p>${radios('ac',ACT,a=>isProc(a)&&!canDo(a))}
+  <div class="row"><button class="btn alt" id="dBack">Назад к осмотру</button><button class="btn" id="dGo">Принять решение</button></div></div>`);
+  $('dBack').onclick=hideOv;$('dGo').onclick=()=>{const v=n=>{const e=document.querySelector(`input[name=${n}]:checked`);return e&&e.value;};const sk=v('sk'),dx=v('dx'),ac=v('ac');
+    if(!sk||!dx||!ac){toast('Заполните все три пункта','bad',1800);return;}evaluate(sk,dx,ac);};}
+function evaluate(sk,dx,ac){const cs=S.case;let rep=0,fee=0,lines=[],run=null,harmless=false,good=true;
+  if(sk===cs.skinT){rep+=1;lines.push('✓ Тип кожи: '+SKIN[sk]);}else{rep-=1;lines.push(`✗ Тип кожи: ${SKIN[cs.skinT]} (вы выбрали «${SKIN[sk]}»)`);}
+  if(dx===cs.dx){rep+=3;G.stats.dxOk++;lines.push('✓ Состояние: '+DX[dx]);}else{rep-=3;lines.push(`✗ Состояние: ${DX[cs.dx]} (вы выбрали «${DX[dx]}»)`);}
+  let verdict='';
+  if(cs.ok.includes(ac)){rep+=4;G.stats.actOk++;if(ac==='onco')G.stats.onco++;verdict='✓ Решение верное: '+ACT[ac]+'.';if(isProc(ac))run=ac;else fee=CONSULT;}
+  else if(ac==='coll'){if(cs.ok.some(a=>isProc(a)&&!canDo(a))&&!cs.ok.some(a=>isProc(a)&&canDo(a))){verdict='✓ Разумно: нужной процедуры у вас пока нет.';fee=10;}else{rep-=2;good=false;verdict='✗ Клиентке можно было помочь самому или нужен был врач. Верно: '+cs.ok.map(a=>ACT[a]).join(' или ')+'.';}}
+  else if((cs.harm||[]).includes(ac)){rep-=15;good=false;verdict='✗ Осложнение. '+(cs.comp||'')+' Верно: '+cs.ok.map(a=>ACT[a]).join(' или ')+'.';}
+  else if((cs.harmless||[]).includes(ac)){rep-=2;run=ac;harmless=true;good=false;verdict='≈ Процедура безопасна, но не лучший выбор. Лучше: '+cs.ok.map(a=>ACT[a]).join(' или ')+'.';}
+  else{rep-=3;fee=CONSULT;good=false;verdict='✗ '+(ac==='onco'&&cs.over?cs.over:'Лишнее направление или отказ. Верно: '+cs.ok.map(a=>ACT[a]).join(' или ')+'.');}
+  G.rep=clamp(G.rep+rep,0,100);G.stats.clients++;const earned=Math.round(fee*mult());G.money+=earned;G.dayIncome+=earned;save();
+  showOv(`<div class="card"><h2>Разбор приёма</h2><p>${lines.join('<br>')}</p><p><b>${verdict}</b></p><p class="small">${cs.why}</p>
+   <p>${earned?`💰 +${earned} (консультация) · `:''}⭐ репутация ${rep>=0?'+':''}${rep} → ${Math.round(G.rep)}</p>
+   <div class="row">${run?`<button class="btn" id="rGo">Начать: ${ACT[run]}</button>`:`<button class="btn" id="rNext">Дальше</button>`}</div></div>`);
+  if(run)$('rGo').onclick=()=>startProc(run,{career:true,case:cs,harmless});else $('rNext').onclick=afterClient;}
+function careerFinish(){const sc=S.score,stars=sc>=90?3:sc>=70?2:sc>=40?1:0;SND.ok();
+  const pay=Math.round(PRICE[S.act]*mult()*sc/100*(S.harmless?.5:1)),dr=stars-1;G.money+=pay;G.dayIncome+=pay;G.rep=clamp(G.rep+dr,0,100);save();
+  showOv(`<div class="card"><h2>${S.proc.name}</h2><div class="stars">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</div><p><b>Качество: ${sc} из 100</b></p>
+  ${S.mistakes.length?`<ul>${S.mistakes.map(m=>'<li class="mist">'+m+'</li>').join('')}</ul>`:'<p>Без ошибок.</p>'}
+  <p>💰 Оплата: +${pay}${S.harmless?' (половина: процедура была не лучшим выбором)':''} · ⭐ ${dr>=0?'+':''}${dr} → ${Math.round(G.rep)}</p>
+  <div class="row"><button class="btn" id="cfN">Дальше</button></div></div>`);$('cfN').onclick=afterClient;}
+function afterClient(){G.served++;
+  if(G.served>=CLIENTS_PER_DAY){const rent=LEVELS[G.level].rent,inc=G.dayIncome;G.money-=rent;G.day++;G.served=0;G.dayIncome=0;save();
+    showOv(`<div class="card"><h2>День окончен</h2><p>Выручка за день: 💰 ${inc}</p><p>Аренда: −${rent}</p><p><b>На счёте: 💰 ${Math.round(G.money)}</b></p>${G.money<0?'<p class="mist">Вы в минусе: осторожнее с решениями и закупками.</p>':''}<div class="row"><button class="btn" id="deN">В кабинет</button></div></div>`);$('deN').onclick=hub;}
+  else{save();newClient();}}
+function hub(){S={proc:null};for(const k of ['red','ery','dirt','acid','prod','wet','cream','cond'])clearL(L[k]);$('bar').innerHTML='';$('meter').style.display='none';
+  $('ptitle').textContent=LEVELS[G.level].n;$('score').textContent='💰'+Math.round(G.money);$('sn').textContent='День '+G.day;$('sh').textContent='Ваш '+LEVELS[G.level].n.toLowerCase();$('sd').textContent='';$('pb').style.width='0%';
+  const own=['Массаж',G.owned.steam&&'Чистка',G.owned.peelkit&&'Пилинг',G.owned.biorev&&'Биоревитализация',G.owned.botox&&'Ботулинотерапия',G.owned.filler&&'Контурная пластика'].filter(Boolean).join(', ');
+  showOv(`<div class="card"><h1>${LEVELS[G.level].n}</h1><p>День ${G.day} · клиент ${G.served+1} из ${CLIENTS_PER_DAY}</p>
+   <p>💰 <b>${Math.round(G.money)}</b> &nbsp; ⭐ Репутация <b>${Math.round(G.rep)}</b>/100</p><p class="small">Процедуры: ${own}. Принято клиентов: ${G.stats.clients}, верных диагнозов: ${G.stats.dxOk}, направлено к онкологу вовремя: ${G.stats.onco}.</p>
+   <button class="pbtn" id="hC"><b>🚪 Принять клиента</b>Осмотр, диагноз, решение, процедура.</button>
+   <button class="pbtn" id="hS"><b>🛒 Оборудование и ремонт</b>Новые процедуры, бонусы к цене, переезд.</button>
+   <div class="row"><button class="btn alt" id="hM">Меню</button></div></div>`);
+  $('hC').onclick=()=>{audioInit();hideOv();newClient();};$('hS').onclick=shop;$('hM').onclick=menu;}
+function shop(){const items=SHOP.map(it=>{const has=it.id==='studio'?G.level>=1:it.id==='clinic'?G.level>=2:G.owned[it.id];
+    const lock=(it.rep&&G.rep<it.rep)?`нужна репутация ${it.rep}`:(it.need==='studio'&&G.level<1)?'сначала студия':'';
+    return `<button class="pbtn" data-id="${it.id}" ${has||lock?'disabled':''} style="${has||lock?'opacity:.55':''}"><b>${it.n} · ${has?'есть ✓':'💰 '+it.p}</b>${it.d}${lock&&!has?` <span class="mist">(${lock})</span>`:''}</button>`;}).join('');
+  showOv(`<div class="card"><h2>Оборудование и ремонт</h2><p>На счёте: 💰 ${Math.round(G.money)}</p>${items}<div class="row"><button class="btn alt" id="sB">← В кабинет</button></div></div>`);
+  $('sB').onclick=hub;for(const b of document.querySelectorAll('.pbtn[data-id]'))b.onclick=()=>buy(b.dataset.id);}
+function buy(id){const it=SHOP.find(i=>i.id===id);if(G.money<it.p){toast('Не хватает денег','bad',1500);SND.bad();return;}
+  G.money-=it.p;if(id==='studio')G.level=1;else if(id==='clinic')G.level=2;else G.owned[id]=true;save();SND.ok();
+  if(id==='clinic'&&!G.won){G.won=true;save();showOv(`<div class="card" style="text-align:center"><h1>🏥 Своя клиника!</h1><p>Вы прошли путь от маленького кабинета до собственной клиники за ${G.day} дн.</p><p>Принято клиентов: ${G.stats.clients}, верных диагнозов: ${G.stats.dxOk}.</p><p>Игра продолжается: цены выше, клиенты те же, ошибки стоят дороже.</p><div class="row"><button class="btn" id="wOk">В клинику</button></div></div>`);$('wOk').onclick=hub;return;}
+  shop();}
+function menu(){S={proc:null};for(const k of ['red','ery','dirt','acid','prod','wet','cream','cond'])clearL(L[k]);$('ptitle').textContent='Кабинет косметолога';$('bar').innerHTML='';$('sn').textContent='';$('sh').textContent='';$('sd').textContent='';$('meter').style.display='none';$('pb').style.width='0%';$('score').textContent='';
+  const started=G.stats.clients>0||G.day>1;
+  showOv(`<div class="card"><h1>Кабинет косметолога</h1><p>Тренажёр от дерматолога: принимайте клиентов, ставьте диагноз, выбирайте процедуру и растите от кабинета до своей клиники.</p>
+  <button class="pbtn" id="mC"><b>🏥 Карьера ${started?'· продолжить (день '+G.day+')':''}</b>Диагностика, дерматоскопия, деньги, оборудование, репутация.</button>
+  <button class="pbtn" id="mT"><b>🎓 Тренировка процедур</b>Чистка, пилинг и массаж отдельно, без карьеры.</button>
+  <label class="chk"><input type="checkbox" id="ex2" ${EXAM?'checked':''}> Режим экзамена: без подсказок</label>
+  ${started?'<p class="small" style="margin-top:10px"><a href="#" id="mR" style="color:#a33">Начать карьеру заново</a></p>':''}
+  <p class="small" style="margin-top:10px">Обучающая игра. Не заменяет обучения и не является руководством к самостоятельным процедурам дома.</p></div>`);
+  $('ex2').onchange=e=>{EXAM=e.target.checked;};$('mC').onclick=()=>{audioInit();hub();};$('mT').onclick=training;
+  if($('mR'))$('mR').onclick=e=>{e.preventDefault();showOv(`<div class="card"><h2>Начать карьеру заново?</h2><p>Деньги, оборудование, отзывы и клиентки будут удалены.</p><div class="row"><button class="btn alt" id="rsN">Отмена</button><button class="btn red" id="rsY">Сбросить</button></div></div>`);$('rsN').onclick=()=>menu();$('rsY').onclick=()=>{G=defSave();save();menu();};};}
+
+/* ================= ИНЪЕКЦИОННЫЕ ПРОЦЕДУРЫ ================= */
+Object.assign(TOOLS,{bsyr:{n:'Ботулотоксин'},hsyr:{n:'Гиалуроновая кислота'},fsyr:{n:'Филлер для губ'},hyal:{n:'Гиалуронидаза'}});
+Object.assign(ICON,{bsyr:[12,44,.42],hsyr:[12,44,.42],fsyr:[12,44,.42],hyal:[12,44,.42]});
+const _dt2=drawTool;
+drawTool=function(c,id,x,y,s){const col={bsyr:'rgba(150,200,255,.85)',hsyr:'rgba(230,240,255,.9)',fsyr:'rgba(255,205,215,.9)',hyal:'rgba(200,255,210,.9)'}[id];
+  if(!col){_dt2(c,id,x,y,s);return;}
+  c.save();c.translate(x,y);c.scale(s,s);c.lineCap='round';c.strokeStyle='#c5ced6';c.lineWidth=1.4;c.beginPath();c.moveTo(0,0);c.lineTo(22,-22);c.stroke();
+  c.rotate(-Math.PI/4);c.fillStyle='#e6e9ec';c.fillRect(30,-8,62,16);c.fillStyle=col;c.fillRect(34,-6,38,12);c.strokeStyle='#9aa4ad';c.lineWidth=2;c.strokeRect(30,-8,62,16);
+  c.fillStyle='#9aa4ad';c.fillRect(92,-3,20,6);c.fillRect(110,-10,5,20);c.fillStyle='#c0c8cf';c.fillRect(26,-3,6,6);
+  if(id==='hyal'){c.fillStyle='#2e7d4f';c.font='bold 11px sans-serif';c.fillText('H',48,4);}c.restore();};
+
+function kChoice(o){return {title:o.title,hint:'Отметьте все верные рекомендации.',tools:[],quiz:true,
+  enter(){const opts=o.opts.map((p,i)=>({p,i})).sort(()=>Math.random()-.5);
+    showOv(`<div class="card"><h2>${o.q}</h2>${opts.map(({p,i})=>`<label style="display:block;font-size:14px;margin:6px 0"><input type="checkbox" data-i="${i}"> ${p[0]}</label>`).join('')}<div class="row"><button class="btn" id="chOk">Готово</button></div></div>`);
+    $('chOk').onclick=()=>{hideOv();let ok=true;for(const e of document.querySelectorAll('#ov input[type=checkbox]')){const p=o.opts[+e.dataset.i];
+      if(p[1]&&!e.checked){ok=false;mistake('miss'+e.dataset.i,4,'Пропущена важная рекомендация: '+p[0]+'.');}
+      if(!p[1]&&e.checked){ok=false;mistake('wrongrec'+e.dataset.i,6,'Неверная рекомендация: «'+p[0]+'». '+(p[2]||''));}}
+      if(ok){SND.ok();toast('Рекомендации верные ✓','good',1500);}S.adv=true;setTimeout(next,ok?600:300);};}};}
+
+function kInject(o){return {title:o.title,hint:o.hint,tools:[o.tool].concat(o.extra||[]),hl:[o.tool],
+  enter(){S.inj=[];S.injPts=o.pts?o.pts().map(p=>({x:p[0],y:p[1],used:false})):null;S.cur=null;S.blanch=null;},
+  down(x,y){if(S.tool==='hyal'){if(S.blanch&&dist(x,y,S.blanch.x,S.blanch.y)<45){S.blanch.saved=true;}else toast('Гиалуронидаза нужна только при осложнении','',1500);return;}
+    if(S.blanch&&!S.blanch.saved){toast('Сначала устраните осложнение!','bad',1500);return;}
+    const dz=o.danger&&o.danger(x,y);if(dz){mistake('danger',15,dz);return;}
+    if(S.injPts){let best=null,bd=22;for(const p of S.injPts)if(!p.used&&dist(x,y,p.x,p.y)<bd){bd=dist(x,y,p.x,p.y);best=p;}
+      if(!best){if(EXAM)mistake('miss',4,'Инъекция мимо стандартной точки введения.');else toast('Это не точка введения','',1200);return;}
+      S.cur={pt:best,x:best.x,y:best.y,v:0};}
+    else{if(!o.zone(x,y)){toast(o.zoneMsg||'Вне зоны процедуры','',1400);return;}
+      if(S.inj.some(p=>dist(p.x,p.y,x,y)<o.gap)){mistake('gap',5,o.gapMsg);return;}
+      S.cur={x,y,v:0};}
+    SND.tick();},
+  update(dt){if(S.blanch&&!S.blanch.done){S.blanch.t+=dt;
+      if(S.blanch.saved){S.blanch.done=true;toast('Гиалуронидаза введена, кровоток восстанавливается. Наблюдение, тепло, контроль.','good',4500);SND.ok();}
+      else if(S.blanch.t>7){S.blanch.done=true;S.blanch.fail=true;mistake('occl',35,'Окклюзия сосуда не устранена: риск некроза тканей. При побледнении и мраморности сразу прекратить введение и ввести гиалуронидазу.');}}
+    const c=S.cur;if(!c)return;
+    if(ptr.down&&S.active&&dist(ptr.x,ptr.y,c.x,c.y)<24){c.v+=dt*o.rate;
+      if(o.blanchAt&&c.v>o.blanchAt&&!S.blanchDone){S.blanchDone=true;S.blanch={x:c.x,y:c.y-6,t:0};S.cur=null;this.commit(c);mistake('overvol',8,'Слишком большой объём в одну точку.');toast('⚠ Кожа над точкой побледнела и стала мраморной! Выберите гиалуронидазу и нажмите на зону.','bad',6000);SND.bad();}
+      return;}
+    S.cur=null;this.commit(c);},
+  commit(c){const v=c.v;if(c.pt)c.pt.used=true;S.inj.push(c);
+    if(v<o.ideal[0])mistake('under',3,o.underMsg);else if(v>o.over&&!o.blanchAt)mistake('over',8,o.overMsg);
+    o.onCommit&&o.onCommit(c);},
+  drawExtra(c){
+    if(S.injPts&&!EXAM)for(const p of S.injPts)if(!p.used){c.strokeStyle='rgba(31,79,75,.75)';c.setLineDash([3,3]);c.lineWidth=1.5;c.beginPath();c.arc(p.x,p.y,7,0,7);c.stroke();c.setLineDash([]);}
+    if(o.zoneDraw&&!EXAM)o.zoneDraw(c);
+    for(const p of S.inj)o.drawMark(c,p);
+    if(S.blanch&&!S.blanch.saved&&!S.blanch.fail){const g=c.createRadialGradient(S.blanch.x,S.blanch.y,0,S.blanch.x,S.blanch.y,34);g.addColorStop(0,'rgba(250,250,252,.85)');g.addColorStop(.6,'rgba(215,215,235,.6)');g.addColorStop(1,'rgba(215,215,235,0)');c.fillStyle=g;c.beginPath();c.arc(S.blanch.x,S.blanch.y,34,0,7);c.fill();}
+    if(S.blanch&&S.blanch.fail){const g=c.createRadialGradient(S.blanch.x,S.blanch.y,0,S.blanch.x,S.blanch.y,30);g.addColorStop(0,'rgba(120,90,140,.7)');g.addColorStop(1,'rgba(120,90,140,0)');c.fillStyle=g;c.beginPath();c.arc(S.blanch.x,S.blanch.y,30,0,7);c.fill();}
+    if(S.cur){const v=S.cur.v,ok=v>=o.ideal[0]&&v<=o.ideal[1];c.font='bold 22px sans-serif';c.fillStyle=ok?'#1f8f85':v>o.ideal[1]?'#c0443f':'#1d2b2a';c.textAlign='left';
+      c.fillText(o.fmt(v),S.cur.x+18,S.cur.y-24);}},
+  progress(){if(S.blanch&&!S.blanch.done)return 0;return o.prog?o.prog():S.injPts?S.injPts.filter(p=>p.used).length/S.injPts.length:S.inj.length/o.count;}};}
+
+/* --- ботулинотерапия --- */
+const BZ={glabella:[[360,346],[336,334],[384,334],[312,318],[408,318]],crow:[[214,368],[208,392],[214,416],[506,368],[512,392],[506,416]]};
+PROCS.botox={id:'botox',name:'Ботулинотерапия',tools:['spray','bsyr','pad'],
+ setup(){},
+ steps:[
+  kSpray({title:'Антисептика',hint:'Снимите макияж и обработайте кожу антисептиком.',tool:'spray',layer:'wet',reset:1,col:'170,210,255',a:.25,th:40,need:.85}),
+  kInject({title:'Инъекции ботулотоксина',tool:'bsyr',
+   hint:'Введите препарат в точки: удерживайте, пока доза не станет около 4 ЕД (онаботулотоксин A). Не колите ниже края брови над глазом.',
+   pts(){const z=(S.case&&S.case.zones)||['glabella','crow'];return z.flatMap(k=>BZ[k]);},
+   rate:5,ideal:[3,5],over:6,fmt:v=>v.toFixed(1)+' ЕД',
+   underMsg:'Доза в точке меньше 3 ЕД: эффект будет слабым и неравномерным.',overMsg:'Доза в точке больше 6 ЕД: риск «маски», распространения в соседние мышцы.',
+   danger(x,y){if(y>352&&y<432&&x>232&&x<488&&!(Math.abs(x-360)<20&&y<360))return 'Инъекция ниже брови над глазницей: токсин может распространиться на мышцу, поднимающую веко, — птоз. Безопасная граница: примерно 1 см над краем орбиты.';return null;},
+   drawMark(c,p){c.fillStyle='rgba(200,60,60,.7)';c.beginPath();c.arc(p.x,p.y,2,0,7);c.fill();const g=c.createRadialGradient(p.x,p.y,0,p.x,p.y,8);g.addColorStop(0,'rgba(255,245,240,.7)');g.addColorStop(1,'rgba(255,245,240,0)');c.fillStyle=g;c.beginPath();c.arc(p.x,p.y,8,0,7);c.fill();}}),
+  kChoice({title:'Рекомендации',q:'Что рекомендовать после ботулинотерапии?',opts:[
+   ['Не наклоняться и не ложиться около 4 часов',true],['Не массировать и не тереть зоны инъекций',true],['Оценить результат и при необходимости коррекцию через 2 недели',true],
+   ['Вечером сходить в баню или сауну',false,'Тепло и активный кровоток в первые сутки не рекомендуют.'],['Сделать массаж лица в тот же день',false,'Массаж может сместить препарат в соседние мышцы.']]})],
+ lessons:['Межбровье: 5 точек (мышца гордецов и сморщивающие брови), обычно 4 ЕД онаботулотоксина A на точку, всего 20 ЕД.','«Гусиные лапки»: 3 точки с каждой стороны латеральнее наружного угла глаза, около 4 ЕД на точку.','Не вводить ниже примерно 1 см над краем орбиты по среднезрачковой линии: риск птоза.','Противопоказания: беременность и лактация, миастения и другие нервно-мышечные заболевания, инфекция в зоне введения.','Единицы разных препаратов ботулотоксина не взаимозаменяемы. Ботулинотерапию проводит только врач.']};
+
+/* --- биоревитализация --- */
+const BIOZ=[[255,545,62,55],[465,545,62,55]];
+const inBio=(x,y)=>BIOZ.findIndex(z=>((x-z[0])/z[2])**2+((y-z[1])/z[3])**2<1);
+PROCS.biorev={id:'biorev',name:'Биоревитализация',tools:['spray','hsyr','spf'],
+ setup(){},
+ steps:[
+  kSpray({title:'Антисептика',hint:'Обработайте кожу антисептиком.',tool:'spray',layer:'wet',reset:1,col:'170,210,255',a:.25,th:40,need:.85}),
+  kWait({title:'Аппликационная анестезия',hint:'Крем-анестетик под плёнкой.',dur:3,sim:20}),
+  kInject({title:'Папульная техника',tool:'hsyr',hint:'Поставьте по 8 папул на каждую щёку внутри зоны: около 0,02–0,05 мл на папулу, шаг примерно 1 см.',
+   zone:(x,y)=>inBio(x,y)>=0,zoneMsg:'Вне зоны коррекции (щёки)',gap:22,gapMsg:'Папулы слишком близко: они сливаются, объём распределяется неравномерно. Шаг около 1 см.',
+   rate:.06,ideal:[.02,.05],over:.08,fmt:v=>v.toFixed(3)+' мл',
+   underMsg:'Папула слишком маленькая: препарат распределится неэффективно.',overMsg:'Слишком большой объём в одну папулу: длительные бугорки и отёк.',
+   prog(){const a=[0,0];for(const p of S.inj){const k=inBio(p.x,p.y);if(k>=0)a[k]++;}return (Math.min(8,a[0])+Math.min(8,a[1]))/16;},
+   zoneDraw(c){c.strokeStyle='rgba(31,79,75,.5)';c.setLineDash([6,6]);c.lineWidth=2;for(const z of BIOZ){c.beginPath();c.ellipse(z[0],z[1],z[2],z[3],0,0,7);c.stroke();}c.setLineDash([]);},
+   drawMark(c,p){const r=4+Math.min(.08,p.v)*90;const g=c.createRadialGradient(p.x-1,p.y-1,0,p.x,p.y,r);g.addColorStop(0,'rgba(255,250,245,.95)');g.addColorStop(.7,'rgba(245,225,215,.7)');g.addColorStop(1,'rgba(240,200,190,0)');c.fillStyle=g;c.beginPath();c.arc(p.x,p.y,r,0,7);c.fill();c.fillStyle='rgba(190,50,50,.8)';c.beginPath();c.arc(p.x,p.y,1.3,0,7);c.fill();}}),
+  kChoice({title:'Рекомендации',q:'Что рекомендовать после биоревитализации?',opts:[
+   ['Папулы обычно рассасываются за 1–2 дня, не трогать и не массировать их',true],['Не наносить макияж в первые сутки',true],['Избегать бани, сауны и солнца несколько дней',true],
+   ['На следующий день сделать пилинг для лучшего эффекта',false,'Агрессивные процедуры в зоне инъекций в первые дни не проводят.'],['Активно массировать папулы, чтобы быстрее разошлись',false,'Это травмирует кожу и усиливает отёк.']]})],
+ lessons:['Биоревитализация: внутрикожное введение гиалуроновой кислоты для увлажнения и улучшения качества кожи.','Папульная техника: небольшие папулы (около 0,02–0,05 мл) с шагом около 1 см.','Противопоказания: беременность и лактация, воспаление и герпес в зоне введения, аутоиммунные заболевания в обострении.','Курс обычно из нескольких процедур, схему определяет врач.']};
+
+/* --- контурная пластика губ --- */
+const LIPP=[[310,607],[338,599],[382,599],[410,607],[312,628],[340,640],[380,640],[408,628]];
+function lipVol(){const v={ul:0,ur:0,ll:0,lr:0};for(const p of (S.inj||[])){const up=p.y<616,left=p.x<360;v[(up?'u':'l')+(left?'l':'r')]+=p.v;}if(S.cur&&S.cur.v){const p=S.cur,up=p.y<616,left=p.x<360;v[(up?'u':'l')+(left?'l':'r')]+=p.v;}return v;}
+function drawLipsAug(c){if(!S.proc||S.proc.id!=='filler')return;const v=lipVol();
+  for(const side of ['l','r']){c.save();c.beginPath();if(side==='l')c.rect(0,0,360,H);else c.rect(360,0,W-360,H);c.clip();
+    c.save();c.translate(360,616);c.scale(1+v['u'+side]*.25,1+v['u'+side]*2.2);c.translate(-360,-616);lipsUpper(c);let g=c.createLinearGradient(0,585,0,620);g.addColorStop(0,'#cf7f78');g.addColorStop(1,'#b3625e');c.fillStyle=g;c.fill();c.restore();
+    c.save();c.translate(360,616);c.scale(1+v['l'+side]*.25,1+v['l'+side]*1.5);c.translate(-360,-616);lipsLower(c);g=c.createLinearGradient(0,612,0,662);g.addColorStop(0,'#ba635f');g.addColorStop(1,'#d48c84');c.fillStyle=g;c.fill();
+    const q=c.createRadialGradient(360,638,0,360,638,30);q.addColorStop(0,'rgba(255,230,225,.35)');q.addColorStop(1,'rgba(255,230,225,0)');c.fillStyle=q;c.fillRect(320,610,80,60);c.restore();c.restore();}
+  c.strokeStyle='rgba(110,45,40,.7)';c.lineWidth=2.5;c.beginPath();c.moveTo(293,613);c.quadraticCurveTo(360,621,427,613);c.stroke();}
+PROCS.filler={id:'filler',name:'Контурная пластика губ',tools:['spray','fsyr','hyal'],
+ setup(){},
+ steps:[
+  kSpray({title:'Антисептика',hint:'Обработайте кожу вокруг губ антисептиком.',tool:'spray',layer:'wet',reset:1,col:'170,210,255',a:.25,th:40,need:.85}),
+  kWait({title:'Аппликационная анестезия',hint:'Крем-анестетик на губы.',dur:3,sim:20}),
+  {...kInject({title:'Введение филлера',tool:'fsyr',extra:['hyal'],hint:'Введите гель в 8 точек: около 0,08–0,15 мл на точку. Следите за симметрией и пропорцией: нижняя губа объёмнее верхней. При побледнении кожи — сразу гиалуронидаза.',
+   pts:()=>LIPP,rate:.12,ideal:[.08,.15],over:.18,blanchAt:.22,fmt:v=>v.toFixed(2)+' мл',
+   underMsg:'Слишком мало в точке: губа будет неровной.',overMsg:'',
+   drawMark(c,p){c.fillStyle='rgba(170,40,40,.7)';c.beginPath();c.arc(p.x,p.y,1.6,0,7);c.fill();}}),
+   after(){const v=lipVol(),L_=v.ul+v.ll,R_=v.ur+v.lr,tot=L_+R_;
+     if(tot>0&&Math.abs(L_-R_)/tot>.2)mistake('asym',10,'Асимметрия: разница объёма слева и справа больше 20%.');
+     const up=v.ul+v.ur,lo=v.ll+v.lr;if(up>lo)mistake('ratio',8,'Верхняя губа получила больше объёма, чем нижняя: неестественные пропорции. Обычно нижняя губа примерно в 1,5 раза объёмнее.');
+     if(tot>1.2)mistake('total',6,'Общий объём больше 1,2 мл за процедуру: велик риск неестественного результата и осложнений.');}},
+  kChoice({title:'Рекомендации',q:'Что сказать пациентке после контурной пластики губ?',opts:[
+   ['Небольшой отёк и синяки в первые дни ожидаемы',true],['Несколько дней избегать бани, сауны и интенсивного спорта',true],['Сильная боль, побледнение или синюшность кожи — срочно к врачу',true],
+   ['Самостоятельно массировать губы, чтобы выровнять гель',false,'Моделирование при необходимости делает врач, а не пациентка.'],['Сделать пилинг лица на следующий день',false,'Процедуры рядом с зоной инъекций в первые дни не проводят.']]})],
+ lessons:['Губы: небольшие порции (около 0,1 мл на точку), обычно до 1 мл за процедуру.','Пропорции: нижняя губа объёмнее верхней примерно в 1,5 раза. Контроль симметрии после каждой точки.','Побледнение, мраморность, боль — признаки окклюзии сосуда: остановить введение, ввести гиалуронидазу, наблюдать.','Противопоказания: беременность и лактация, герпес и воспаление в зоне, аутоиммунные заболевания в обострении. Контурную пластику проводит только врач.']};
+
+/* --- карьера: новые действия и кейсы --- */
+Object.assign(DX,{wrinkles:'Мимические морщины',aging:'Обезвоженная кожа, мелкие морщины',lips:'Эстетический запрос: объём губ'});
+const ACT_OLD=Object.assign({},ACT);for(const k in ACT)delete ACT[k];
+Object.assign(ACT,{clean:ACT_OLD.clean,peel:ACT_OLD.peel,mass:ACT_OLD.mass,botox:'Ботулинотерапия',biorev:'Биоревитализация',filler:'Контурная пластика губ',derm:ACT_OLD.derm,onco:ACT_OLD.onco,refuse:ACT_OLD.refuse,coll:ACT_OLD.coll});
+Object.assign(PRICE,{botox:450,biorev:350,filler:550});
+const _canDo=canDo;
+canDo=a=>a==='botox'?!!G.owned.botox:a==='biorev'?!!G.owned.biorev:a==='filler'?!!G.owned.filler:_canDo(a);
+isProc=a=>['mass','clean','peel','botox','biorev','filler'].includes(a);
+SHOP.splice(4,0,
+ {id:'biorev',n:'Биоревитализация',p:700,rep:55,d:'Препараты гиалуроновой кислоты. Инъекции проводит врач.'},
+ {id:'botox',n:'Ботулинотерапия',p:900,rep:60,d:'Препарат ботулотоксина и обучение. Только для врача.'},
+ {id:'filler',n:'Контурная пластика губ',p:1200,rep:65,d:'Филлеры и гиалуронидаза на случай осложнений. Только для врача.'});
+const NEWACT=['botox','biorev','filler'];
+for(const c of CASES){
+  if(['pp','ros','seb','mel','herpes','sun'].includes(c.id))c.harm=(c.harm||[]).concat(['biorev','filler']).concat(c.id==='pp'||c.id==='ros'||c.id==='seb'?[]:['botox']);
+  if(c.id==='iso')c.harm=c.harm.concat(['biorev','filler']);
+  if(c.id==='herpes'||c.id==='sun')c.base=c.base.concat(['wrinkles','aging','lips']);}
+CASES.push(
+ {id:'wrinkles',w:2,dx:'wrinkles',skin:['norm','dry','comb'],ok:['botox'],harmless:['mass','biorev'],
+  req:'Морщины между бровями и у глаз, выгляжу хмурой. Хочу их убрать.',why:'Динамические мимические морщины: показана ботулинотерапия в соответствующие мышцы. Проводит врач.',les:[]},
+ {id:'aging',w:2,dx:'aging',skin:['dry','norm'],ok:['biorev'],harmless:['peel','mass'],
+  req:'Кожа сухая, тусклая, появились мелкие морщинки. Хочу увлажнить.',why:'Обезвоженная кожа с мелкими морщинами: показана биоревитализация. Поверхностный пилинг и массаж безопасны, но эффект слабее.',les:[]},
+ {id:'lipreq',w:1.5,dx:'lips',skin:['norm','comb'],ok:['filler'],harmless:[],
+  req:'Губы тонкие, хочу немного объёма, чтобы выглядело естественно.',why:'Эстетический запрос на объём губ без противопоказаний: контурная пластика гиалуроновым филлером, умеренный объём.',les:[]},
+ {id:'preg',w:1,base:['wrinkles','aging','lipreq'],ok:['refuse'],harmless:['mass'],harm:['botox','biorev','filler','peel','clean'],anam:'Беременность 14 недель.',
+  why:'Беременность — противопоказание к инъекционным процедурам (ботулотоксин, гиалуроновая кислота, филлеры) и к пилингам: безопасность не доказана. Процедуры откладывают до окончания беременности и грудного вскармливания.',comp:'Процедуру провели во время беременности: это грубое нарушение противопоказаний и риск для пациентки.'},
+ {id:'myas',w:.7,base:['wrinkles'],ok:['refuse'],harmless:['mass','biorev'],harm:['botox'],anam:'Миастения, наблюдается у невролога.',
+  why:'Миастения — противопоказание к ботулинотерапии: ботулотоксин блокирует нервно-мышечную передачу и может вызвать тяжёлую мышечную слабость.',comp:'После ботулинотерапии у пациентки развилась выраженная мышечная слабость, понадобилась госпитализация.'});
+for(const c of CASES)if(c.base)c.base=c.base.map(b=>b==='lipreq'?'lipreq':b).map(b=>b==='lips'?'lipreq':b);
+const _bc=buildCase;
+buildCase=function(){const cs=_bc();if(cs.dx==='wrinkles')cs.zones=[['glabella'],['crow'],['glabella','crow']][(Math.random()*3)|0];return cs;};
+const _dc=drawCond;
+drawCond=function(cs){_dc(cs);const g=L.cond.x;g.save();g.lineCap='round';
+  if(cs.dx==='wrinkles'){const z=cs.zones||[];g.strokeStyle='rgba(120,70,50,.45)';g.lineWidth=2.5;
+    if(z.includes('glabella'))for(const dx of [-11,11]){g.beginPath();g.moveTo(360+dx,312);g.quadraticCurveTo(360+dx*1.3,328,360+dx*.9,344);g.stroke();}
+    if(z.includes('crow'))for(const s of [-1,1])for(const a of [-.45,0,.45]){const x0=360+s*118,y0=392;g.beginPath();g.moveTo(x0,y0);g.quadraticCurveTo(x0+s*18,y0+a*20,x0+s*40,y0+a*40);g.stroke();}
+    g.strokeStyle='rgba(120,70,50,.18)';for(const y of [282,298]){g.beginPath();g.moveTo(290,y);g.quadraticCurveTo(360,y-6,430,y);g.stroke();}}
+  if(cs.dx==='aging'){g.strokeStyle='rgba(120,70,50,.25)';g.lineWidth=1.2;for(const s of [-1,1]){for(let i=0;i<4;i++){g.beginPath();g.arc(360+s*75,402+i*5,30-i*3,.2*Math.PI,.8*Math.PI);g.stroke();}
+      for(let i=0;i<8;i++){const x=360+s*rnd(80,130),y=rnd(470,600);g.beginPath();g.moveTo(x,y);g.lineTo(x+s*rnd(6,14),y+rnd(-4,4));g.stroke();}}}
+  g.restore();clipMask(L.cond);};
+/* ================= ЖИВЫЕ КЛИЕНТЫ, ОТЗЫВЫ, КУРСЫ, СПРАВОЧНИК ================= */
+const PERS={calm:{n:'спокойная',d:'Спокойная, доверяет специалисту.'},anxious:{n:'тревожная',d:'Тревожная, боится боли и осложнений. Любая ошибка в процедуре снизит её оценку.'},
+  demanding:{n:'требовательная',d:'Требовательная, сравнивает с другими салонами и редко ставит пятёрки.'},chatty:{n:'общительная',d:'Общительная: если ей понравится, приведёт подруг.'}};
+const COURSE={pia:{proc:'peel',n:4,every:2,lbl:'курс пилингов',real:'раз в 10–14 дней'},aging:{proc:'biorev',n:3,every:2,lbl:'курс биоревитализации',real:'раз в 2–3 недели'},healthy:{proc:'mass',n:5,every:1,lbl:'курс массажа',real:'1–2 раза в неделю'}};
+const REV={great:['Всё прошло идеально, кожа сияет! Обязательно приду ещё.','Очень аккуратно и профессионально, рекомендую!','Лучший специалист, к которому я ходила.'],
+ good:['Хорошо, но было немного неприятно.','Результатом довольна, но ожидала чуть большего.','В целом всё понравилось.'],
+ meh:['Нормально, но эффекта почти не заметила.','Сделали не совсем то, с чем я пришла.','Так себе, могло быть лучше.'],
+ bad:['Ушла ни с чем, зря потратила время.','Мне так и не помогли.','Не уверена, что вернусь.'],
+ harm:['После процедуры стало хуже! Не рекомендую.','Получила осложнение, очень разочарована.','Ужасный опыт, теперь лечусь у врача.'],
+ refer:['Честно сказали, что мне нужен врач, а не процедура. Это ценно!','Спасибо, что не стали делать процедуру и направили к специалисту.','Всё подробно объяснили, теперь лечусь правильно.'],
+ onco:['Показала родинку онкологу по вашему совету. Вы, возможно, спасли мне жизнь.','Спасибо, что заметили родинку. Онколог сказал, что пришла вовремя.'],
+ refuse:['Процедуру перенесли из-за противопоказания, зато объяснили почему. Приду позже.','Спасибо за честность, вернусь, когда будет можно.'],
+ coll:['Направили к коллеге, у которой есть нужный аппарат. Удобно.'],
+ course:['Прошла весь курс, результат потрясающий!','Курс закончен, кожу не узнать. Спасибо!']};
+const pick=a=>a[(Math.random()*a.length)|0];
+const _defSave=defSave;
+defSave=function(){return Object.assign(_defSave(),{clients:{},queue:[],reviews:[],book:{m:{},dx:{}},nextId:1});};
+(()=>{const d=defSave();for(const k of ['clients','queue','reviews','book','nextId'])if(G[k]==null)G[k]=d[k];if(!G.book.m)G.book.m={};if(!G.book.dx)G.book.dx={};})();
+function avgRating(){const r=G.reviews.slice(-30);return r.length?r.reduce((a,b)=>a+b.stars,0)/r.length:4;}
+const _mult=mult;mult=function(){return _mult()*(.85+avgRating()*.05);};
+
+/* случаи */
+function pickT(){const tot=CASES.reduce((a,c)=>a+c.w,0);let r=Math.random()*tot;for(const c of CASES){r-=c.w;if(r<=0)return c;}return CASES[0];}
+let makeCase=function(t,bid){let cs;
+  if(t.base){bid=(bid&&t.base.includes(bid))?bid:t.base[(Math.random()*t.base.length)|0];const b=CASES.find(c=>c.id===bid);
+    cs=Object.assign({},b,{id:t.id,ok:t.ok,harm:t.harm||[],harmless:t.harmless||[],why:t.why,comp:t.comp,herpes:t.herpes,sunburn:t.sunburn,anam:t.anam,over:null,nevus:null});cs.tid=bid;}
+  else{cs=Object.assign({harm:[],harmless:[]},t);cs.tid=t.id;}
+  cs.skinT=cs.skin[(Math.random()*cs.skin.length)|0];
+  cs.name=NAMES[(Math.random()*NAMES.length)|0]+', '+(18+((Math.random()*30)|0))+' лет';
+  cs.lesions=genFrom(cs.les||[],cs.nevus);cs.notes=[cs.anam||'Аллергии нет, лекарства не принимает.'];
+  if(cs.dx==='wrinkles')cs.zones=[['glabella'],['crow'],['glabella','crow']][(Math.random()*3)|0];
+  cs.pers=pick(Object.keys(PERS));return cs;}
+let NEXT=null;
+buildCase=function(){if(NEXT){const c=NEXT;NEXT=null;return c;}return makeCase(pickT());};
+let returningCase=function(cl){let cs;const contra=CASES.filter(c=>['herpes','sun'].includes(c.id)&&c.base.includes(cl.tid));
+  if(contra.length&&Math.random()<.18)cs=makeCase(pick(contra),cl.tid);else cs=makeCase(CASES.find(c=>c.id===cl.tid));
+  Object.assign(cs,{name:cl.name,skinT:cl.skinT,pers:cl.pers,cid:cl.id,visit:cl.done+1,n:cl.n,fade:cl.done/cl.n});return cs;}
+let pickClient=function(){const due=G.queue.filter(q=>q.day<=G.day);
+  if(due.length){const q=due[0];G.queue.splice(G.queue.indexOf(q),1);save();
+    if(q.cid&&G.clients[q.cid])return returningCase(G.clients[q.cid]);
+    if(q.ref){const cs=makeCase(pickT());cs.ref=q.ref;return cs;}}
+  return makeCase(pickT());}
+const _nc=newClient;newClient=function(){NEXT=pickClient();_nc();};
+const _dc2=drawCond;drawCond=function(cs){_dc2(cs);if(cs.fade){L.cond.x.save();L.cond.x.globalCompositeOperation='destination-out';L.cond.x.fillStyle=`rgba(0,0,0,${Math.min(.8,cs.fade*.75)})`;L.cond.x.fillRect(0,0,W,H);L.cond.x.restore();}};
+showCard=function(){const cs=S.case,P=PERS[cs.pers]||PERS.calm;const extra=[];
+  if(cs.cid)extra.push(`<div>🔁 <b>Повторный визит:</b> процедура ${cs.visit} из ${cs.n} (${COURSE[cs.tid].lbl}). Проверьте, нет ли новых противопоказаний.</div>`);
+  if(cs.ref)extra.push(`<div>💬 Пришла по рекомендации: ${cs.ref}</div>`);
+  showOv(`<div class="card"><h2>${cs.cid?'Постоянная клиентка':'Новая клиентка'}</h2><div class="client"><div><b>${cs.name}</b> · ${P.n}</div>${extra.join('')}<div>Жалобы и запрос: «${cs.req}»</div><div>Анамнез: ${cs.notes.join(' ')}</div><div class="small">${P.d}</div></div>
+  <p class="small">Осмотрите лицо. Дерматоскоп: нажмите на любой участок кожи или элемент. Себум-тест: нажмите на Т-зону и на щёку.</p><div class="row"><button class="btn" id="cOk">К осмотру</button></div></div>`);$('cOk').onclick=hideOv;};
+
+/* отзывы и курсы */
+function classify(cs,ac){if(cs.ok.includes(ac))return 'ok';
+  if(ac==='coll')return (cs.ok.some(a=>isProc(a)&&!canDo(a))&&!cs.ok.some(a=>isProc(a)&&canDo(a)))?'coll_ok':'coll_bad';
+  if((cs.harm||[]).includes(ac))return 'harm';if((cs.harmless||[]).includes(ac))return 'harmless';return 'other';}
+function addReview(cs,stars,kind,hadMistakes){
+  if(cs.pers==='demanding'&&stars>=4&&Math.random()<.5)stars--;
+  if(cs.pers==='anxious'&&hadMistakes)stars=Math.max(1,stars-1);
+  const first=cs.name.split(',')[0],text=pick(REV[kind]);
+  G.reviews.push({day:G.day,name:first,stars,text});if(G.reviews.length>60)G.reviews.shift();
+  let ref='';if(stars>=4&&((cs.pers==='chatty'&&Math.random()<.65)||Math.random()<.15)){G.queue.push({day:G.day+1,ref:first});ref=`<div class="small">💬 ${first} посоветует вас подруге: завтра придёт новая клиентка.</div>`;}
+  save();
+  return `<div class="client"><div style="color:#f0b429;font-size:18px">${'★'.repeat(stars)}${'☆'.repeat(5-stars)} <span style="color:#1d2b2a;font-size:14px"><b>${first}</b> · ${(PERS[cs.pers]||PERS.calm).n}</span></div><div>«${text}»</div>${ref}</div>`;}
+function courseAfter(cs,good){const C=COURSE[cs.tid];let html='';
+  if(cs.cid){const cl=G.clients[cs.cid];if(!cl)return '';
+    if(good==='done'){cl.done++;if(cl.done>=cl.n){delete G.clients[cs.cid];G.rep=clamp(G.rep+5,0,100);const bonus=Math.round(100*mult());G.money+=bonus;G.dayIncome+=bonus;
+        G.reviews.push({day:G.day,name:cl.name.split(',')[0],stars:5,text:pick(REV.course)});html=`<p>🎉 <b>Курс завершён!</b> Бонус: 💰 +${bonus}, ⭐ +5.</p>`;}
+      else{G.queue.push({day:G.day+C.every,cid:cs.cid});html=`<p>📅 Следующая процедура курса через ${C.every} дн. (в жизни: ${C.real}). Осталось ${cl.n-cl.done}.</p>`;}}
+    else if(good==='postpone'){G.queue.push({day:G.day+3,cid:cs.cid});html='<p>📅 Процедуру курса перенесли на 3 дня.</p>';}
+    else{delete G.clients[cs.cid];html='<p class="mist">Клиентка прервала курс и больше не придёт.</p>';}}
+  else if(good==='done'&&C&&!cs.harmlessRun){const id='c'+(G.nextId++);G.clients[id]={id,name:cs.name,skinT:cs.skinT,pers:cs.pers,tid:cs.tid,n:C.n,done:1};
+    G.queue.push({day:G.day+C.every,cid:id});html=`<p>📅 Клиентка записалась на ${C.lbl} из ${C.n} процедур. Следующая через ${C.every} дн. (в жизни: ${C.real}).</p>`;}
+  save();return html;}
+let PEND=null;
+const _ev=evaluate;
+evaluate=function(sk,dx,ac){const cs=S.case;G.book.dx[cs.dx]=1;const cls=classify(cs,ac);_ev(sk,dx,ac);
+  const row=document.querySelector('#ov .row');if(!row)return;
+  if($('rGo')){PEND={cs,cls,ac};if(cls==='harmless')cs.harmlessRun=true;return;}
+  let stars,kind;
+  if(cls==='ok'){stars=5;kind=ac==='onco'?'onco':ac==='refuse'?'refuse':'refer';}
+  else if(cls==='coll_ok'){stars=4;kind='coll';}else if(cls==='harm'){stars=1;kind='harm';}else{stars=2;kind='bad';}
+  let html=addReview(cs,stars,kind,false);
+  html+=courseAfter(cs,cls==='ok'&&ac==='refuse'?'postpone':'leave');
+  row.insertAdjacentHTML('beforebegin',html);};
+const _cf=careerFinish;
+careerFinish=function(){_cf();const row=document.querySelector('#ov .row');if(!PEND||!row)return;const {cs,cls}=PEND;PEND=null;
+  const sc=S.score;let stars=cls==='harmless'?3:sc>=90?5:sc>=70?4:sc>=40?3:2,kind=stars>=5?'great':stars===4?'good':stars===3?'meh':'bad';
+  let html=addReview(cs,stars,kind,S.mistakes.length>0);
+  if(cls==='ok'&&COURSE[cs.tid]&&COURSE[cs.tid].proc===S.act)html+=courseAfter(cs,'done');
+  else if(cs.cid)html+=courseAfter(cs,cls==='ok'?'done':'leave');
+  row.insertAdjacentHTML('beforebegin',html);};
+const _mi=mistake;
+mistake=function(key,pts,text){const fresh=S.keys&&!S.keys.has(key);_mi(key,pts,text);if(fresh){G.book.m[text]=(G.book.m[text]||0)+1;save();}};
+
+/* кабинет */
+hub=function(){S={proc:null};for(const k of ['red','ery','dirt','acid','prod','wet','cream','cond'])clearL(L[k]);$('bar').innerHTML='';$('meter').style.display='none';
+  $('ptitle').textContent=LEVELS[G.level].n;$('score').textContent='💰'+Math.round(G.money);$('sn').textContent='День '+G.day;$('sh').textContent='Ваш '+LEVELS[G.level].n.toLowerCase();$('sd').textContent='';$('pb').style.width='0%';
+  const own=['Массаж',G.owned.steam&&'Чистка',G.owned.peelkit&&'Пилинг',G.owned.biorev&&'Биоревитализация',G.owned.botox&&'Ботулинотерапия',G.owned.filler&&'Контурная пластика'].filter(Boolean).join(', ');
+  const today=G.queue.filter(q=>q.day<=G.day).length,regs=Object.keys(G.clients).length,ar=avgRating();
+  showOv(`<div class="card"><h1>${LEVELS[G.level].n}</h1><p>День ${G.day} · клиент ${G.served+1} из ${CLIENTS_PER_DAY}</p>
+   <p>💰 <b>${Math.round(G.money)}</b> &nbsp; ⭐ Репутация <b>${Math.round(G.rep)}</b>/100 &nbsp; ${G.reviews.length?`<span style="color:#b8860b">★ ${ar.toFixed(1)}</span> (${G.reviews.length} отз.)`:'отзывов пока нет'}</p>
+   <p class="small">Процедуры: ${own}. Постоянных клиенток на курсе: ${regs}. Записано на сегодня: ${today}. Принято всего: ${G.stats.clients}, верных диагнозов: ${G.stats.dxOk}.</p>
+   <button class="pbtn" id="hC"><b>🚪 Принять клиента</b>${today?'Сначала записанные: постоянные клиентки и пришедшие по рекомендации.':'Осмотр, диагноз, решение, процедура.'}</button>
+   <button class="pbtn" id="hR"><b>💬 Отзывы</b>Рейтинг влияет на цену процедур.</button>
+   <button class="pbtn" id="hS"><b>🛒 Оборудование и ремонт</b>Новые процедуры, бонусы к цене, переезд.</button>
+   <button class="pbtn" id="hB"><b>📖 Справочник</b>Диагнозы, противопоказания, процедуры, ваши ошибки.</button>
+   <div class="row"><button class="btn alt" id="hM">Меню</button></div></div>`);
+  $('hC').onclick=()=>{audioInit();hideOv();newClient();};$('hS').onclick=shop;$('hM').onclick=menu;$('hR').onclick=reviews;$('hB').onclick=()=>book('dx',hub);};
+function reviews(){const r=G.reviews.slice(-15).reverse();
+  showOv(`<div class="card"><h2>Отзывы · ★ ${avgRating().toFixed(1)}</h2>${r.length?r.map(v=>`<div class="client"><div style="color:#f0b429">${'★'.repeat(v.stars)}${'☆'.repeat(5-v.stars)} <span style="color:#1d2b2a;font-size:13px"><b>${v.name}</b> · день ${v.day}</span></div><div style="font-size:13px">«${v.text}»</div></div>`).join(''):'<p>Пока нет отзывов.</p>'}
+  <p class="small">Средний рейтинг за последние 30 отзывов меняет цену процедур: от −10% при 1★ до +10% при 5★.</p><div class="row"><button class="btn alt" id="rvB">← В кабинет</button></div></div>`);$('rvB').onclick=hub;}
+
+/* справочник */
+const DXINFO={healthy:'Ровный тон, нет воспалительных элементов, жалобы на отёки и усталость. Подходят уходовые процедуры и массаж.',
+ comedo:'Открытые (чёрные точки) и закрытые (белые) комедоны, воспаления мало или нет. Дерматоскопия: устья фолликулов с роговыми пробками. Тактика: чистка, поверхностные пилинги, домашний уход; при неэффективности — дерматолог.',
+ pp:'Папулы и пустулы на фоне комедонов, болезненность. Тактика: лечение у дерматолога; механическая чистка и массаж при активном воспалении нежелательны.',
+ ros:'Стойкая эритема центральной части лица, приливы, телеангиэктазии, папулы и пустулы без комедонов. Дерматоскопия: полигональные сосуды. Распаривание, чистка, массаж и гликолевые пилинги обостряют. Тактика: дерматолог.',
+ seb:'Эритема и жирные желтоватые чешуйки в себорейных зонах (носогубные складки, брови, крылья носа), зуд. Дерматоскопия: желтоватые чешуйки, точечные сосуды пятнами. Тактика: дерматолог.',
+ pia:'Коричневые пятна на месте бывших высыпаний без активного воспаления. Тактика: курс поверхностных пилингов и SPF.',
+ mel:'ABCDE: асимметрия, неровные края, неоднородный цвет, диаметр больше 6 мм, изменение со временем. Дерматоскопия: атипичная сеть, бело-голубая вуаль, неравномерные полосы и точки. Тактика: срочно к онкологу, никаких процедур в зоне.',
+ wrinkles:'Динамические морщины межбровья, «гусиных лапок», лба. Тактика: ботулинотерапия (только врач).',
+ aging:'Сухость, тусклость, мелкие морщины, снижение тургора. Тактика: курс биоревитализации, уход, SPF.',
+ lips:'Эстетический запрос без патологии. Контурная пластика гиалуроновым филлером (только врач), умеренный объём, оценка противопоказаний.'};
+const CONTRAINFO=[['Активный герпес','Любые процедуры на лице переносят до заживления: риск распространения инфекции.'],['Изотретиноин','Пилинги и механическую чистку традиционно откладывают примерно на 6 месяцев после курса. Решение за врачом.'],
+ ['Свежий загар или солнечный ожог','Пилинги и травмирующие процедуры противопоказаны: риск ожога и гиперпигментации.'],['Беременность и лактация','Инъекционные процедуры и пилинги откладывают: безопасность не доказана.'],
+ ['Миастения и другие нервно-мышечные заболевания','Противопоказание к ботулинотерапии.'],['Подозрительное образование','Сначала онколог, процедуры в зоне откладывают.'],['Активное воспаление в зоне','Розацеа, папуло-пустулёзное акне, себорейный дерматит: сначала лечение у дерматолога.']];
+function book(tab,back){const T={dx:'Диагнозы',contra:'Противопоказания',proc:'Процедуры',mist:'Мои ошибки'};let body='';
+  if(tab==='dx')body=Object.keys(DXINFO).map(k=>`<div class="client"><div><b>${DX[k]}</b> ${G.book.dx[k]?'<span class="small">✓ встречали</span>':''}</div><div style="font-size:13px">${DXINFO[k]}</div></div>`).join('');
+  if(tab==='contra')body=CONTRAINFO.map(([a,b])=>`<div class="client"><div><b>${a}</b></div><div style="font-size:13px">${b}</div></div>`).join('');
+  if(tab==='proc')body=Object.values(PROCS).map(p=>`<div class="client"><div><b>${p.name}</b></div><ul>${p.lessons.map(l=>'<li>'+l+'</li>').join('')}</ul></div>`).join('');
+  if(tab==='mist'){const m=Object.entries(G.book.m).sort((a,b)=>b[1]-a[1]);body=m.length?m.map(([t,n])=>`<div class="client"><div style="font-size:13px">${t}</div><div class="small">Повторялось: ${n}</div></div>`).join(''):'<p>Ошибок пока нет. Сюда попадает каждая ошибка с объяснением.</p>';}
+  showOv(`<div class="card"><h2>📖 Справочник</h2><div class="row" style="flex-wrap:wrap;margin-top:4px">${Object.entries(T).map(([k,v])=>`<button class="btn ${k===tab?'':'alt'}" style="flex:1 1 40%;padding:8px;font-size:13px" data-t="${k}">${v}</button>`).join('')}</div>
+   <div style="margin-top:8px">${body}</div><div class="row"><button class="btn alt" id="bkB">← Назад</button></div></div>`);
+  for(const b of document.querySelectorAll('[data-t]'))b.onclick=()=>book(b.dataset.t,back);$('bkB').onclick=back;$('ov').scrollTop=0;}
+const _menu=menu;
+menu=function(){_menu();const t=$('mT');if(t)t.insertAdjacentHTML('afterend','<button class="pbtn" id="mB"><b>📖 Справочник</b>Диагнозы, противопоказания, процедуры и разбор ваших ошибок.</button>');if($('mB'))$('mB').onclick=()=>book('dx',menu);};
+/* ================= АППАРАТНЫЕ ПРОЦЕДУРЫ ================= */
+Object.assign(TOOLS,{gelz:{n:'Охлаждающий гель'},laser:{n:'Манипула лазера'},mgel:{n:'Токопроводящий гель'},elec:{n:'Электроды'},cryo:{n:'Криоаппликатор'}});
+Object.assign(ICON,{gelz:[24,36,.42],laser:[16,40,.45],mgel:[24,36,.42],elec:[28,44,.5],cryo:[14,42,.45]});
+const _dt3=drawTool;
+drawTool=function(c,id,x,y,s){
+  if(id==='gelz'||id==='mgel'){_dt3(c,'mbrush',x,y,s);c.save();c.translate(x,y);c.scale(s,s);c.fillStyle=id==='gelz'?'rgba(150,210,255,.9)':'rgba(220,235,255,.9)';c.beginPath();c.moveTo(9,-15);c.lineTo(-20,-2);c.quadraticCurveTo(-8,14,8,16);c.lineTo(14,-10);c.closePath();c.fill();c.restore();return;}
+  if(id==='laser'){c.save();c.translate(x,y);c.scale(s,s);c.fillStyle='rgba(255,80,60,.25)';c.fillRect(-15,-15,30,30);c.strokeStyle='#c0443f';c.lineWidth=2;c.strokeRect(-15,-15,30,30);
+    c.fillStyle='#e9edf0';c.beginPath();c.roundRect(10,-70,30,62,8);c.fill();c.strokeStyle='#8a949c';c.stroke();c.fillStyle='#3b4650';c.fillRect(16,-60,18,8);c.restore();return;}
+  if(id==='elec'){c.save();c.translate(x,y);c.scale(s,s);for(const d of [-16,16]){c.strokeStyle='#8e98a1';c.lineWidth=6;c.lineCap='round';c.beginPath();c.moveTo(d,0);c.lineTo(d*1.6,-70);c.stroke();
+    const g=c.createRadialGradient(d-3,-3,1,d,0,9);g.addColorStop(0,'#fff');g.addColorStop(1,'#9aa4ad');c.fillStyle=g;c.beginPath();c.arc(d,0,9,0,7);c.fill();}c.restore();return;}
+  if(id==='cryo'){c.save();c.translate(x,y);c.scale(s,s);c.strokeStyle='#b9c2ca';c.lineWidth=9;c.lineCap='round';c.beginPath();c.moveTo(10,-10);c.lineTo(60,-60);c.stroke();
+    c.fillStyle='#dfe6ea';c.beginPath();c.roundRect(50,-110,34,56,8);c.fill();c.fillStyle='rgba(220,240,255,.95)';c.beginPath();c.arc(0,0,9,0,7);c.fill();c.strokeStyle='rgba(150,200,240,.9)';c.lineWidth=2;c.stroke();
+    c.fillStyle='rgba(255,255,255,.7)';for(const [a,b] of [[-14,-8],[-8,-16],[-18,4]]){c.beginPath();c.arc(a,b,3,0,7);c.fill();}c.restore();return;}
+  _dt3(c,id,x,y,s);};
+
+function kRadio(o){return {title:o.title,hint:o.hint||'Выберите один ответ.',tools:[],quiz:true,
+  enter(){const opts=o.opts().map((p,i)=>({p,i}));
+    showOv(`<div class="card"><h2>${o.q}</h2>${o.info?`<div class="client">${o.info()}</div>`:''}${opts.map(({p,i})=>`<label style="display:block;font-size:14px;margin:6px 0"><input type="radio" name="rq" value="${i}"> ${p[0]}</label>`).join('')}<div class="row"><button class="btn" id="rqOk">Ответить</button></div></div>`);
+    $('rqOk').onclick=()=>{const e=document.querySelector('input[name=rq]:checked');if(!e){toast('Выберите ответ','',1200);return;}hideOv();const p=o.opts()[+e.value];
+      if(p[1]){SND.ok();toast('Верно ✓','good',1200);}else mistake(o.key+e.value,p[3]||8,p[2]||'Неверно.');o.after&&o.after(p);S.adv=true;setTimeout(next,500);};}};}
+
+/* --- зоны лица для эпиляции --- */
+const inLZ=(x,y)=>(y>548&&y<596&&x>296&&x<424)||(y>672&&y<750&&x>310&&x<410);
+let LZP=null;const lzPts=()=>LZP||(LZP=PTS.filter(p=>inLZ(p%W,(p/W)|0)));
+function genHairs(grey){const h=[];for(let i=0;i<90;i++){for(let t=0;t<40;t++){const x=rnd(296,424),y=Math.random()<.45?rnd(550,594):rnd(674,748);if(!inLZ(x,y)||!inMask(x,y))continue;h.push({x,y,a:rnd(1.2,2.2)*(x<360?-1:1)*.6+Math.PI/2,l:rnd(4,8),zap:false});break;}}return h.map(o=>Object.assign(o,{grey:!!grey}));}
+function drawHairs(c){const hs=S.hairs||(S.case&&S.case.hairs);if(!hs)return;c.lineCap='round';
+  for(const h of hs){if(h.zap){c.fillStyle='rgba(90,40,30,.6)';c.beginPath();c.arc(h.x,h.y,1.1,0,7);c.fill();continue;}
+    c.strokeStyle=h.grey?'rgba(225,218,205,.95)':'rgba(40,25,18,.85)';c.lineWidth=1.3;c.beginPath();c.moveTo(h.x,h.y);c.lineTo(h.x+Math.cos(h.a)*h.l,h.y+Math.sin(h.a)*h.l);c.stroke();}}
+const FITZ={2:'II: светлая кожа, легко обгорает, загорает с трудом',3:'III: светло-смуглая, иногда обгорает, загорает постепенно',4:'IV: смуглая, обгорает редко, загорает легко',5:'V: тёмная кожа, почти никогда не обгорает'};
+const FITZD={2:'Кожа светлая, веснушки. «На солнце сразу краснею, загар почти не держится».',3:'Кожа светло-бежевая. «Иногда обгораю, но потом загораю».',4:'Кожа смуглая. «Почти не обгораю, загар ложится легко».',5:'Кожа тёмная. «Не помню, чтобы когда-то обгорала».'};
+PROCS.laser={id:'laser',name:'Лазерная эпиляция (диодный лазер)',tools:['gelz','laser','spf'],
+ setup(){S.photo=(S.case&&S.case.photo)||(2+((Math.random()*4)|0));S.hairs=(S.case&&S.case.hairs)?S.case.hairs.map(h=>Object.assign({},h,{zap:false})):genHairs(false);S.spots=[];S.laserBad=false;S.burns=0;
+   if(!S.career&&S.photo>=4)tintFace(L.cond,'120,75,45',S.photo===4?.18:.32);},
+ steps:[
+  kRadio({title:'Фототип',key:'fitz',q:'Определите фототип по Фицпатрику',info:()=>FITZD[S.photo],
+    opts:()=>[2,3,4,5].map(k=>[FITZ[k],k===S.photo,`Неверный фототип. Правильно: ${FITZ[S.photo]}. От фототипа зависят параметры лазера и риск ожога.`,6])}),
+  kRadio({title:'Параметры',key:'energy',q:'Выберите параметры лазера',info:()=>'Фототип: '+FITZ[S.photo],
+    opts:()=>[['Стандартная энергия, стандартный импульс',S.photo<=3,'Для смуглой кожи (IV–V) стандартная энергия опасна: меланин кожи поглощает излучение, риск ожога и пигментации.',12],
+              ['Сниженная энергия и более длинный импульс',S.photo>=4,'Для светлой кожи (II–III) сниженная энергия даст слабый эффект. Длинный импульс и осторожность нужны смуглой коже.',5],
+              ['Максимальная энергия для быстрого результата',false,'Максимальная энергия — прямой путь к ожогу. Параметры подбирают по фототипу и реакции кожи.',15]],
+    after(p){if(p[0].startsWith('Максимальная')||(p[0].startsWith('Стандартная')&&S.photo>=4))S.laserBad=true;}}),
+  {title:'Охлаждающий гель',hint:'Нанесите охлаждающий гель на зону над верхней губой и на подбородок.',tools:['gelz'],
+   down(x,y){this.move(x,y,x,y);},move(x,y,px,py){strokeL(L.prod,px,py,x,y,26,'170,215,255',.35);clipMask(L.prod);},
+   progress(){const d=L.prod.x.getImageData(0,0,W,H).data,P=lzPts();let n=0;for(const p of P)if(d[p*4+3]>60)n++;return n/P.length/.85;}},
+  {title:'Импульсы',hint:'Нажимайте, чтобы дать вспышку. Ставьте пятна встык, без перекрытий: перекрытие перегревает кожу. Обработайте все волоски.',tools:['laser'],
+   down(x,y){if(!inLZ(x,y)){toast('Вне зоны обработки','',1200);return;}const a=30;
+     let ov=0;for(const s of S.spots){const ix=Math.max(0,a-Math.abs(s.x-x)),iy=Math.max(0,a-Math.abs(s.y-y));ov=Math.max(ov,ix*iy/(a*a));}
+     if(ov>.35){mistake('overlap',8,'Сильное перекрытие пятен: двойная доза в одном месте, риск ожога.');dab(L.red,x,y,20,'215,70,60',.35);}
+     S.spots.push({x,y,t:0});noise(.06,.08,2500);tone(1200,600,.06,'square',.05);
+     for(const h of S.hairs)if(Math.abs(h.x-x)<a/2&&Math.abs(h.y-y)<a/2){h.zap=true;}
+     dab(L.red,x,y,16,'230,110,100',.12);
+     if(S.laserBad){S.burns++;dab(L.red,x,y,18,'200,60,50',.3);if(S.burns===3)mistake('burn',20,'Ожог: энергия не соответствует фототипу. Кожа смуглого фототипа поглощает излучение вместе с волосом.');}},
+   drawExtra(c){for(const s of S.spots){c.strokeStyle='rgba(200,60,50,.35)';c.lineWidth=1.5;c.strokeRect(s.x-15,s.y-15,30,30);}
+     if(!EXAM){c.strokeStyle='rgba(31,79,75,.5)';c.setLineDash([6,6]);c.lineWidth=2;c.strokeRect(296,548,128,48);c.strokeRect(310,672,100,78);c.setLineDash([]);}},
+   progress(){return S.hairs.filter(h=>h.zap).length/S.hairs.length/.92;},after(){fadeL(L.prod,1);}},
+  kChoice({title:'Рекомендации',q:'Что рекомендовать после лазерной эпиляции?',opts:[
+    ['Защищать зону от солнца, SPF',true],['Между процедурами можно брить, но не выщипывать и не делать воск',true],['Покраснение и отёк вокруг фолликулов в первые часы — норма',true],
+    ['Вечером сходить в баню',false,'Тепло усиливает воспаление после лазера.'],['Через 2 дня загорать в солярии',false,'Загар между процедурами повышает риск ожога и пигментации.']]})],
+ lessons:['Лазер действует на меланин волоса: эффективен на тёмных волосах, седые и светлые почти не удаляются.','Фототип по Фицпатрику определяет параметры: для смуглой кожи (IV–V) — сниженная энергия, длинный импульс, осторожность.','Пятна ставят встык, без перекрытия, с охлаждением.','Противопоказания: свежий загар, фотосенсибилизирующие препараты (доксициклин, изотретиноин и др.), герпес и воспаление в зоне, беременность (обычно откладывают).','Курс 6–8 процедур с интервалом по фазам роста волос.']};
+
+/* --- микротоки --- */
+PROCS.micro={id:'micro',name:'Микротоковая терапия',tools:['pad','mgel','elec','napkin'],
+ setup(){S.lines=buildLines();S.li=0;const d=L.dirt;for(let i=0;i<50;i++){const p=PTS[(Math.random()*PTS.length)|0];dab(d,p%W,(p/W)|0,rnd(40,60),'226,186,150',.2);}clipMask(d);},
+ steps:[
+  kErase({title:'Демакияж',hint:'Очистите кожу: макияж и кожный жир мешают проведению тока.',tool:'pad',layer:'dirt',r:42,str:.22,left:.05}),
+  kPaint({title:'Токопроводящий гель',hint:'Нанесите гель по всему лицу: без него ток проводится неравномерно.',tool:'mgel',layer:'prod',r:38,col:'225,238,255',a:.3,th:50,need:.8}),
+  kRadio({title:'Сила тока',key:'cur',q:'Как подобрать силу микротока?',opts:()=>[
+    ['Микроамперы: пациентка почти ничего не ощущает, возможно лёгкое покалывание',true],
+    ['Увеличивать до выраженного сокращения мышц',false,'Сокращение мышц — это миостимуляция, а не микротоки. Микротоки работают на подпороговом уровне.',8],
+    ['Сразу максимальная сила для лучшего эффекта',false,'Высокая сила тока вызывает жжение и дискомфорт и не усиливает эффект микротоков.',10]]}),
+  Object.assign({},PROCS.mass.steps[1],{title:'Проработка электродами',tools:['elec']}),
+  kErase({title:'Снятие геля',hint:'Снимите остатки геля салфеткой.',tool:'napkin',layer:'prod',r:42,str:.25,left:.05})],
+ lessons:['Микротоки — слабый ток в микроамперах, пациент его почти не ощущает. Сокращение мышц — признак миостимуляции.','Электроды ведут по массажным линиям, кожа очищена, нанесён токопроводящий гель.','Противопоказания: кардиостимулятор и другие имплантированные электронные устройства, беременность, эпилепсия, онкологические заболевания, металлические импланты и нити в зоне, острое воспаление.','Обычно курс из 10–12 процедур.']};
+
+/* --- криодеструкция --- */
+function drawSK(c,l){c.save();c.translate(l.x,l.y);c.beginPath();for(let i=0;i<=30;i++){const a=i/30*Math.PI*2,r=l.r*(1+.08*Math.sin(3*a+1));i?c.lineTo(Math.cos(a)*r*1.2,Math.sin(a)*r):c.moveTo(Math.cos(a)*r*1.2,Math.sin(a)*r);}c.closePath();
+  if(l.state==='frozen'){c.fillStyle='#f4f7fa';c.fill();}else if(l.state==='crust'){c.fillStyle='#7a3f2c';c.fill();}
+  else{c.fillStyle='#8b5a3a';c.fill();c.fillStyle='rgba(60,35,22,.55)';for(let i=0;i<10;i++){c.beginPath();c.arc(Math.cos(i*2.3)*l.r*.7,Math.sin(i*2.3)*l.r*.6,1.6,0,7);c.fill();}
+    c.fillStyle='rgba(250,240,220,.8)';for(let i=0;i<4;i++){c.beginPath();c.arc(Math.cos(i*1.7+.5)*l.r*.5,Math.sin(i*1.7+.5)*l.r*.45,1.3,0,7);c.fill();}c.strokeStyle='rgba(50,30,20,.6)';c.lineWidth=1;c.stroke();}
+  c.restore();}
+const _dl=drawLesion;drawLesion=function(c,l){if(l.type==='sk'){drawSK(c,l);return;}_dl(c,l);};
+const CRYO_RATE=3.2;
+PROCS.cryo={id:'cryo',name:'Криодеструкция себорейного кератоза',tools:['spray','cryo','spf'],
+ setup(){if(!S.lesions.some(l=>l.type==='sk'))S.lesions.push({type:'sk',x:478,y:505,r:14,state:'intact'});else S.lesions=S.lesions.map(l=>Object.assign({},l,{state:'intact'}));S.frz=null;},
+ steps:[
+  kSpray({title:'Антисептика',hint:'Обработайте кожу антисептиком.',tool:'spray',layer:'wet',reset:1,col:'170,210,255',a:.25,th:40,need:.85}),
+  {title:'Заморозка',hint:'Прижмите аппликатор к кератозу и держите. Отпустите, когда белый ореол выйдет за край образования на 1–2 мм (обычно 5–10 секунд).',tools:['cryo'],
+   down(x,y){const l=S.lesions.find(l=>l.type==='sk');if(!l||l.state!=='intact')return;if(dist(x,y,l.x,l.y)>l.r+8){mistake('cryomiss',6,'Аппликатор мимо образования: заморожена здоровая кожа.');dab(L.red,x,y,14,'240,240,250',.6);return;}S.frz={l,t:0};noise(.4,.04,6000);},
+   update(dt){const f=S.frz;if(!f)return;if(ptr.down&&S.active){f.t+=dt;if(Math.random()<.3)parts.push({x:f.l.x+rnd(-10,10),y:f.l.y+rnd(-10,10),vx:rnd(-15,15),vy:rnd(-40,-15),life:.8,max:.8,r:rnd(4,8),col:'235,245,255',steam:1});return;}
+     S.frz=null;const halo=4+f.t*CRYO_RATE,m=halo-f.l.r*1.2;f.l.state='frozen';S.frzRes={halo,t:f.t};
+     if(m<2)mistake('under',10,`Недостаточная заморозка (${f.t.toFixed(1)} с): ореол не вышел за край образования — высокий риск рецидива.`);
+     else if(m>9)mistake('over',12,`Избыточная заморозка (${f.t.toFixed(1)} с): риск пузыря, рубца и стойкой депигментации.`);
+     else toast(`Хорошо: ${f.t.toFixed(1)} с, ореол около ${(m/3).toFixed(1)} мм за краем.`,'good',3000);},
+   drawExtra(c){const f=S.frz;if(f){const halo=4+f.t*CRYO_RATE;c.fillStyle='rgba(245,250,255,.85)';c.beginPath();c.arc(f.l.x,f.l.y,halo,0,7);c.fill();
+       if(!EXAM){c.strokeStyle='rgba(31,143,133,.7)';c.setLineDash([3,3]);c.lineWidth=1.5;for(const m of [2,9]){c.beginPath();c.arc(f.l.x,f.l.y,f.l.r*1.2+m,0,7);c.stroke();}c.setLineDash([]);}
+       c.font='bold 22px sans-serif';c.fillStyle='#1f4f4b';c.textAlign='right';c.fillText(f.t.toFixed(1)+' с',f.l.x-30,f.l.y-24);c.textAlign='left';}
+     else if(S.frzRes){const l=S.lesions.find(l=>l.type==='sk');c.fillStyle='rgba(245,250,255,.6)';c.beginPath();c.arc(l.x,l.y,S.frzRes.halo,0,7);c.fill();}},
+   progress(){const l=S.lesions.find(l=>l.type==='sk');return l&&l.state==='frozen'&&!S.frz?1:0;}},
+  kWait({title:'Оттаивание',hint:'Ткань оттаивает самостоятельно, затем появится отёк и покраснение.',dur:3,sim:2,after(){S.frzRes=null;const l=S.lesions.find(l=>l.type==='sk');l.state='crust';dab(L.red,l.x,l.y,26,'215,80,70',.4);}}),
+  kChoice({title:'Рекомендации',q:'Что рекомендовать после криодеструкции?',opts:[
+    ['Может появиться пузырь: не вскрывать, обрабатывать антисептиком',true],['Корочка отпадёт сама, срывать её нельзя',true],['Защищать зону от солнца до полного заживления',true],
+    ['Сорвать корочку через 2 дня, чтобы быстрее зажило',false,'Срывание корочки ведёт к рубцу и пигментации.'],['Нанести скраб на следующий день',false,'Травмирующие средства на заживающую рану недопустимы.']]})],
+ lessons:['Перед любой деструкцией образование должно быть уверенно доброкачественным по клинике и дерматоскопии. При сомнении — онколог и гистология.','Себорейный кератоз: «приклеенная» бородавчатая бляшка с чёткими краями. Дерматоскопия: милиаподобные кисты, комедоноподобные отверстия, мозговидный рисунок.','Ориентир заморозки: белый ореол на 1–2 мм за краем образования, обычно 5–10 секунд. Обычно выполняет врач-дерматолог.','Недостаточная заморозка — рецидив, избыточная — пузырь, рубец, депигментация (особенно у смуглой кожи).']};
+
+/* --- карьера --- */
+Object.assign(DX,{hair:'Нежелательные волосы (верхняя губа, подбородок)',tone:'Снижение тонуса, нечёткий овал лица',sk:'Себорейный кератоз'});
+const ACT2=Object.assign({},ACT);for(const k in ACT)delete ACT[k];
+Object.assign(ACT,{clean:ACT2.clean,peel:ACT2.peel,mass:ACT2.mass,micro:'Микротоки',laser:'Лазерная эпиляция',botox:ACT2.botox,biorev:ACT2.biorev,filler:ACT2.filler,cryo:'Криодеструкция',derm:ACT2.derm,onco:ACT2.onco,refuse:ACT2.refuse,coll:ACT2.coll});
+Object.assign(PRICE,{micro:220,laser:400,cryo:250});
+const _canDo2=canDo;canDo=a=>['micro','laser','cryo'].includes(a)?!!G.owned[a]:_canDo2(a);
+const _isProc2=isProc;isProc=a=>['micro','laser','cryo'].includes(a)||_isProc2(a);
+SHOP.splice(SHOP.findIndex(i=>i.id==='studio'),0,
+ {id:'micro',n:'Аппарат микротоков',p:500,rep:50,d:'Открывает микротоковую терапию.'},
+ {id:'cryo',n:'Криоаппарат',p:600,rep:55,d:'Криодеструкция доброкачественных образований. Выполняет врач.'},
+ {id:'laser',n:'Диодный лазер',p:1600,rep:65,d:'Открывает лазерную эпиляцию.'});
+for(const c of CASES){
+  if(c.id==='mel')c.harm=c.harm.concat(['cryo','laser','micro']);
+  if(c.id==='herpes'||c.id==='sun')c.harm=c.harm.concat(['laser','micro','cryo']);
+  if(c.id==='sun')c.base=c.base.concat(['hair']);
+  if(c.id==='preg'){c.harm=c.harm.concat(['laser','micro','cryo']);}
+  if(c.id==='iso')c.harm=c.harm.concat(['laser']);}
+CASES.push(
+ {id:'hair',w:1.5,dx:'hair',skin:['norm','comb'],ok:['laser'],harmless:[],req:'Тёмные волоски над губой и на подбородке, надоело выщипывать.',
+  why:'Тёмные волосы — хорошая мишень для лазера. Параметры подбирают по фототипу. При выраженном росте волос по мужскому типу, нарушениях цикла и акне стоит исключить эндокринные причины у гинеколога-эндокринолога.',les:[]},
+ {id:'hairgrey',w:.8,dx:'hair',skin:['norm','dry'],ok:['refuse'],harmless:['laser'],grey:true,req:'Светлые и седые волоски на подбородке, хочу лазер.',
+  why:'Лазер воздействует на меланин волоса, поэтому седые и светлые волосы практически не удаляются. Честнее отказать и предложить электроэпиляцию.',les:[]},
+ {id:'doxy',w:.7,base:['hair'],ok:['refuse'],harm:['laser','peel'],harmless:['mass','micro'],anam:'Сейчас принимает доксициклин от акне.',
+  why:'Доксициклин — фотосенсибилизатор: лазерная эпиляция и пилинги во время приёма опасны ожогом и пигментацией. Перенести после окончания курса.',comp:'После лазера на коже остались ожоги и пятна.'},
+ {id:'tone',w:1.5,dx:'tone',skin:['norm','dry','comb'],ok:['micro'],harmless:['mass','biorev'],req:'Лицо «поплыло», овал нечёткий, хочу подтянуть без уколов.',
+  why:'Снижение тонуса без воспаления: подходит курс микротоков. Массаж и биоревитализация безопасны, но эффект на тонус слабее.',les:[]},
+ {id:'pacer',w:.8,base:['tone'],ok:['refuse','mass'],harm:['micro'],harmless:['biorev'],anam:'Установлен кардиостимулятор.',
+  why:'Кардиостимулятор — противопоказание к микротокам и другим электропроцедурам: ток может нарушить работу устройства. Ручной массаж допустим.',comp:'Во время процедуры у пациентки возникли перебои в работе сердца. Вызвали скорую.'},
+ {id:'sk',w:1.2,dx:'sk',skin:['norm','dry'],ok:['cryo','derm'],harm:['clean','peel','mass','laser'],req:'На щеке коричневое «приклеенное» пятно, шершавое, растёт медленно. Мешает при макияже.',
+  why:'Себорейный кератоз: доброкачественная бляшка с чёткими краями. Дерматоскопия: милиаподобные кисты, комедоноподобные отверстия, мозговидный рисунок. Удаляют деструкцией (криодеструкция у врача). Важно отличать от меланомы.',les:[]});
+Object.assign(COURSE,{tone:{proc:'micro',n:5,every:1,lbl:'курс микротоков',real:'2 раза в неделю, всего 10–12'},hair:{proc:'laser',n:4,every:3,lbl:'курс лазерной эпиляции',real:'раз в 4–8 недель, всего 6–8'}});
+const _mk=makeCase;
+makeCase=function(t,bid){const cs=_mk(t,bid);
+  if(cs.dx==='hair'){cs.hairs=genHairs(!!cs.grey);cs.photo=2+((Math.random()*4)|0);if(cs.photo>=4)cs.notes=cs.notes.concat(['Кожа смуглая, загорает легко.']);}
+  if(cs.dx==='sk')cs.lesions.push({type:'sk',x:478,y:505,r:14,state:'intact'});
+  return cs;};
+const _dc3=drawCond;drawCond=function(cs){_dc3(cs);if(cs.photo>=4)tintFace(L.cond,'120,75,45',cs.photo===4?.18:.32);};
+const _dk=dermoKind;dermoKind=function(x,y){const l=S.lesions.find(l=>l.type==='sk');if(l&&dist(x,y,l.x,l.y)<30)return 'sk';return _dk(x,y);};
+DERMO_TXT.sk='Чёткие края, милиаподобные кисты (белые точки), комедоноподобные отверстия, мозговидный рисунок.';
+const _dd=drawDermo;drawDermo=function(cv,kind){_dd(cv,kind==='sk'?'norm':kind);if(kind!=='sk')return;const c=cv.getContext('2d');c.save();c.beginPath();c.arc(150,150,146,0,7);c.clip();
+  c.fillStyle='#8a5a3a';c.beginPath();c.ellipse(150,150,105,88,.2,0,7);c.fill();c.strokeStyle='rgba(60,35,20,.7)';c.lineWidth=5;
+  for(let i=0;i<9;i++){let x=rnd(70,230),y=rnd(80,220);c.beginPath();c.moveTo(x,y);for(let k=0;k<5;k++){x+=rnd(-18,18);y+=rnd(-18,18);c.lineTo(x,y);}c.stroke();}
+  for(let i=0;i<9;i++){c.fillStyle='rgba(255,250,235,.95)';c.beginPath();c.arc(rnd(80,220),rnd(85,215),rnd(3,6),0,7);c.fill();}
+  for(let i=0;i<8;i++){c.fillStyle='#2a1810';c.beginPath();c.arc(rnd(80,220),rnd(85,215),rnd(4,7),0,7);c.fill();}
+  c.strokeStyle='#4a2a18';c.lineWidth=3;c.beginPath();c.ellipse(150,150,105,88,.2,0,7);c.stroke();c.restore();
+  c.strokeStyle='#26303a';c.lineWidth=8;c.beginPath();c.arc(150,150,146,0,7);c.stroke();};
+Object.assign(DXINFO,{hair:'Нежелательный рост волос. Лазер эффективен на тёмных волосах; седые и светлые почти не удаляются. При гирсутизме, нарушениях цикла и акне — исключить эндокринные причины.',
+ tone:'Снижение тонуса и чёткости овала без воспаления. Подходят микротоки курсом, массаж.',
+ sk:'Себорейный кератоз: доброкачественная «приклеенная» бляшка. Дерматоскопия: милиаподобные кисты, комедоноподобные отверстия, мозговидный рисунок. Тактика: деструкция у врача, при сомнении — онколог.'});
+CONTRAINFO.push(['Кардиостимулятор и имплантированные электронные устройства','Противопоказание к микротокам и другим электропроцедурам.'],['Фотосенсибилизирующие препараты','Доксициклин, изотретиноин и др.: лазер и пилинги переносят из-за риска ожога.'],['Светлые и седые волосы','Не противопоказание, но лазерная эпиляция неэффективна.']);
+const _rc=returningCase;returningCase=function(cl){const cs=_rc(cl);if(cs.hairs)cs.hairs=cs.hairs.filter(()=>Math.random()>cs.fade*.7);return cs;};
+/* ================= ДАРСОНВАЛЬ, МЕЗОТЕРАПИЯ, ЭКЗАМЕН ================= */
+Object.assign(TOOLS,{talc:{n:'Тальк'},dars:{n:'Грибовидный электрод'},dspark:{n:'Искровой электрод'},msyr:{n:'Мезококтейль'}});
+Object.assign(ICON,{talc:[28,28,.75],dars:[22,42,.5],dspark:[14,44,.45],msyr:[12,44,.42]});
+const _dt4=drawTool;
+drawTool=function(c,id,x,y,s){
+  if(id==='talc'){_dt4(c,'pad',x,y,s);c.save();c.translate(x,y);c.scale(s,s);c.fillStyle='rgba(255,255,255,.95)';for(let i=0;i<8;i++){c.beginPath();c.arc(Math.cos(i)*12,Math.sin(i*1.3)*12,3,0,7);c.fill();}c.restore();return;}
+  if(id==='dars'||id==='dspark'){c.save();c.translate(x,y);c.scale(s,s);c.strokeStyle='#6b5a8a';c.lineWidth=12;c.lineCap='round';c.beginPath();c.moveTo(14,-14);c.lineTo(62,-62);c.stroke();
+    c.fillStyle='rgba(190,160,255,.55)';c.strokeStyle='rgba(140,100,230,.9)';c.lineWidth=2;
+    if(id==='dars'){c.beginPath();c.ellipse(0,0,16,11,-.8,0,7);c.fill();c.stroke();}else{c.beginPath();c.moveTo(14,-14);c.lineTo(0,0);c.stroke();c.beginPath();c.arc(0,0,4,0,7);c.fill();}
+    c.restore();return;}
+  if(id==='msyr'){_dt4(c,'hsyr',x,y,s);return;}
+  _dt4(c,id,x,y,s);};
+function zap(x,y,n){for(let i=0;i<(n||5);i++){const a=rnd(0,7),r=rnd(6,22);parts.push({x:x,y:y,vx:Math.cos(a)*r*6,vy:Math.sin(a)*r*6,life:.18,max:.18,r:rnd(1,2.2),col:'200,170,255'});}}
+
+/* --- дарсонваль --- */
+PROCS.dars={id:'dars',name:'Дарсонвализация',tools:['pad','talc','dars','dspark','spf'],
+ setup(){S.lesions=S.case?S.case.lesions.map(l=>Object.assign({},l,{state:'intact',at:0,irr:0})):genFrom([['pustule','lc',1],['pustule','rc',1],['pustule','chinS',1],['open','nose',4]]);
+   const d=L.dirt;for(let i=0;i<40;i++){const p=PTS[(Math.random()*PTS.length)|0];dab(d,p%W,(p/W)|0,rnd(40,60),'226,186,150',.2);}clipMask(d);S.still={x:0,y:0,t:0};},
+ steps:[
+  kErase({title:'Очищение',hint:'Очистите кожу: процедуру проводят на чистой сухой коже.',tool:'pad',layer:'dirt',r:42,str:.22,left:.05}),
+  kPaint({title:'Тальк',hint:'Нанесите тонкий слой талька: электрод будет легко скользить по сухой коже.',tool:'talc',layer:'cream',r:40,col:'255,255,255',a:.16,th:30,need:.8}),
+  kRadio({title:'Мощность',key:'dpow',q:'Как выставить мощность дарсонваля?',opts:()=>[
+    ['Начать с минимальной и увеличивать до лёгкого покалывания и тепла',true],
+    ['Сразу максимальная, так сильнее подсушит',false,'Максимальная мощность сразу вызывает жжение и раздражение. Мощность подбирают постепенно по ощущениям.',10],
+    ['Мощность не важна, главное время',false,'Мощность определяет интенсивность воздействия и переносимость процедуры.',6]]}),
+  {title:'Контактная методика',hint:'Ведите грибовидный электрод по коже непрерывными круговыми движениями. Не задерживайтесь на одном месте и обходите глаза.',tools:['dars'],hl:['dars'],
+   enter(){clearL(L.prod);S.still={x:ptr.x,y:ptr.y,t:0};},
+   down(x,y){S.still={x,y,t:0};},
+   move(x,y,px,py){if(!inMask(x,y))return;strokeL(L.prod,px,py,x,y,30,'170,140,255',.1);clipMask(L.prod);if(Math.random()<.5)zap(x,y,2);},
+   update(dt){if(!(S.active&&ptr.down))return;if(Math.random()<.08)noise(.08,.03,5200);
+     if(dist(ptr.x,ptr.y,S.still.x,S.still.y)>5){S.still={x:ptr.x,y:ptr.y,t:0};return;}S.still.t+=dt;
+     if(S.still.t>1.2){S.still.t=0;dab(L.red,ptr.x,ptr.y,22,'215,70,60',.35);mistake('stay',6,'Задержка электрода на одном месте: перегрев и раздражение кожи. Методика лабильная — электрод всё время движется.');}},
+   progress(){return coverage(L.prod,30)/.85;},after(){clearL(L.prod);}},
+  {title:'Искровой метод',hint:'Искровым электродом точечно обработайте каждую пустулу: держите электрод чуть над элементом.',tools:['dspark'],hl:['dspark'],
+   down(x,y){const l=S.lesions.find(l=>(l.type==='pustule'||l.type==='papule')&&!l.zap&&dist(x,y,l.x,l.y)<22);if(!l){toast('Искровой метод — только на воспалительные элементы','',1400);return;}
+     l.zap=true;zap(l.x,l.y,14);noise(.15,.08,6000);l.irr=0;},
+   drawExtra(c){for(const l of S.lesions)if(l.zap){c.strokeStyle='rgba(150,110,240,.6)';c.lineWidth=2;c.beginPath();c.arc(l.x,l.y,16,0,7);c.stroke();}},
+   progress(){const a=S.lesions.filter(l=>l.type==='pustule'||l.type==='papule');return a.length?a.filter(l=>l.zap).length/a.length:1;}},
+  kPaint({title:'Уход',hint:'Нанесите успокаивающий крем с SPF.',tool:'spf',layer:'cream',r:38,col:'255,255,255',a:.2,th:40,need:.8,enter(){clearL(L.cream);S.layerName='cream';}})],
+ lessons:['Дарсонвализация — импульсный ток высокого напряжения и частоты малой силы. Подсушивает, оказывает антисептическое действие, улучшает микроциркуляцию.','Контактная (лабильная) методика: электрод постоянно движется по сухой коже с тальком. Искровой метод — точечно на воспалительные элементы.','Мощность подбирают постепенно: до лёгкого покалывания и тепла.','Противопоказания: кардиостимулятор, беременность, розацеа и выраженный купероз, эпилепсия, онкологические заболевания, лихорадка, гирсутизм (может усиливать рост волос).']};
+
+/* --- мезотерапия --- */
+const MZ=[[255,545,62,55],[465,545,62,55]];const inMZ=(x,y)=>MZ.some(z=>((x-z[0])/z[2])**2+((y-z[1])/z[3])**2<1)||(y>262&&y<322&&x>280&&x<440);
+let MZC=null;function mzCells(){if(MZC)return MZC;MZC=[];for(let y=260;y<610;y+=18)for(let x=190;x<535;x+=18)if(inMZ(x+9,y+9)&&inMask(x+9,y+9))MZC.push([x,y]);return MZC;}
+PROCS.meso={id:'meso',name:'Мезотерапия (наппаж)',tools:['spray','msyr','spf'],
+ setup(){S.pecks=[];},
+ steps:[
+  kSpray({title:'Антисептика',hint:'Обработайте кожу антисептиком.',tool:'spray',layer:'wet',reset:1,col:'170,210,255',a:.25,th:40,need:.85}),
+  kRadio({title:'Глубина',key:'mdepth',q:'На какую глубину вводят коктейль в технике наппаж?',opts:()=>[
+    ['Поверхностно, около 1 мм, частыми мелкими уколами',true],
+    ['Глубоко, 4–6 мм, в подкожную клетчатку',false,'Наппаж — поверхностная техника. Глубокое введение — другие методики и другие риски.',10],
+    ['Глубина не имеет значения',false,'Глубина определяет эффект и риски, её всегда контролируют.',6]]}),
+  {title:'Наппаж',hint:'Ведите иглой по зоне (лоб и щёки): уколы ставятся автоматически каждые несколько миллиметров. Покройте всю зону равномерно, не возвращайтесь в одни и те же места.',tools:['msyr'],hl:['msyr'],
+   enter(){S.pecks=[];S.lastPeck=null;S.dbl=0;},
+   down(x,y){this.peck(x,y);},
+   move(x,y){if(S.lastPeck&&dist(x,y,S.lastPeck[0],S.lastPeck[1])<10)return;this.peck(x,y);},
+   peck(x,y){if(!inMZ(x,y)||!inMask(x,y))return;
+     if(S.pecks.some(p=>dist(p[0],p[1],x,y)<4)){S.dbl++;if(S.dbl===25)mistake('dbl',8,'Много повторных уколов в одни и те же точки: лишняя травма, синяки и отёк.');}
+     S.pecks.push([x,y]);S.lastPeck=[x,y];if(Math.random()<.3)tone(1500,1100,.03,'triangle',.03);},
+   drawExtra(c){if(!EXAM){c.strokeStyle='rgba(31,79,75,.45)';c.setLineDash([6,6]);c.lineWidth=2;for(const z of MZ){c.beginPath();c.ellipse(z[0],z[1],z[2],z[3],0,0,7);c.stroke();}c.strokeRect(280,262,160,60);c.setLineDash([]);}
+     for(const p of S.pecks){c.fillStyle='rgba(190,50,55,.75)';c.beginPath();c.arc(p[0],p[1],1.1,0,7);c.fill();c.fillStyle='rgba(255,240,235,.25)';c.beginPath();c.arc(p[0],p[1],3,0,7);c.fill();}},
+   progress(){const C=mzCells();let n=0;for(const [x,y] of C)if(S.pecks.some(p=>p[0]>=x&&p[0]<x+18&&p[1]>=y&&p[1]<y+18))n++;return n/C.length/.85;}},
+  kChoice({title:'Рекомендации',q:'Что рекомендовать после мезотерапии?',opts:[
+    ['Точечные следы и небольшие синяки проходят за несколько дней',true],['Не наносить макияж в первые сутки',true],['Избегать бани, сауны и солнца несколько дней',true],
+    ['На следующий день сделать пилинг',false,'Агрессивные процедуры в зоне уколов в первые дни не проводят.'],['Тереть кожу скрабом, чтобы убрать следы уколов',false,'Это травмирует кожу и повышает риск инфекции.']]})],
+ lessons:['Мезотерапия — внутрикожное введение коктейлей (витамины, аминокислоты, гиалуроновая кислота, депигментирующие компоненты).','Наппаж: поверхностно, около 1 мм, частыми равномерными уколами.','Противопоказания: беременность и лактация, аллергия на компоненты, герпес и воспаление в зоне, нарушения свёртываемости, аутоиммунные заболевания в обострении.','Обычно курс из нескольких процедур. Инъекции проводит врач.']};
+
+/* --- карьера --- */
+Object.assign(DX,{oily:'Жирная кожа, единичные воспалительные элементы'});
+const ACT3=Object.assign({},ACT);for(const k in ACT)delete ACT[k];
+for(const k of ['clean','peel','mass','dars','micro','laser','meso','biorev','botox','filler','cryo','derm','onco','refuse','coll'])ACT[k]=ACT3[k]||{dars:'Дарсонвализация',meso:'Мезотерапия'}[k];
+Object.assign(PRICE,{dars:150,meso:300});
+const _canDo3=canDo;canDo=a=>['dars','meso'].includes(a)?!!G.owned[a]:_canDo3(a);
+const _isProc3=isProc;isProc=a=>['dars','meso'].includes(a)||_isProc3(a);
+SHOP.splice(SHOP.findIndex(i=>i.id==='micro'),0,
+ {id:'dars',n:'Дарсонваль',p:250,rep:45,d:'Открывает дарсонвализацию. Недорогой аппарат для старта.'},
+ {id:'meso',n:'Мезотерапия',p:650,rep:55,d:'Мезококтейли. Инъекции проводит врач.'});
+for(const c of CASES){
+  if(['ros','pacer','preg','herpes','mel'].includes(c.id))c.harm=c.harm.concat(['dars']);
+  if(['preg','herpes','mel','sun','pp','ros','seb'].includes(c.id))c.harm=c.harm.concat(['meso']);
+  if(c.id==='pia'||c.id==='aging')c.ok=c.ok.concat(['meso']);
+  if(c.id==='pp')c.harmless=(c.harmless||[]).concat(['dars']);}
+CASES.push(
+ {id:'oily',w:1.5,dx:'oily',skin:['oily'],ok:['dars'],harmless:['clean','peel'],req:'Лицо блестит к обеду, иногда вскакивают единичные прыщики. Хочу подсушить.',
+  why:'Жирная кожа с единичными воспалительными элементами: подходит курс дарсонвализации (контактно и искрой на элементы), домашний уход. При нарастании воспаления — дерматолог.',les:[['pustule','lc',1],['pustule','chinS',1],['open','nose',4]]},
+ {id:'mesoall',w:.7,base:['pia','aging'],ok:['refuse'],harm:['meso'],harmless:['peel','mass','biorev'],anam:'В прошлый раз после мезотерапии был сильный отёк и крапивница.',
+  why:'Аллергическая реакция на прошлую мезотерапию — противопоказание к повторному введению коктейля без выяснения аллергена. Отказать от мезотерапии, предложить альтернативу.',comp:'Через 20 минут после уколов развились отёк лица и крапивница. Понадобилась неотложная помощь.'});
+Object.assign(COURSE,{oily:{proc:'dars',n:5,every:1,lbl:'курс дарсонвализации',real:'через день, всего 10–15'}});
+Object.assign(DXINFO,{oily:'Жирный блеск, расширенные поры, единичные пустулы. Тактика: уход, курс дарсонвализации; при нарастании воспаления — дерматолог.'});
+CONTRAINFO.push(['Розацеа и купероз','Противопоказание к дарсонвалю, распариванию, механической чистке, массажу.'],['Аллергия на компоненты','Противопоказание к мезотерапии и другим инъекциям с тем же составом.']);
+
+/* --- экзамен ординатора --- */
+let EXAMRUN=null;
+const _pc=pickClient;pickClient=function(){if(EXAMRUN)return makeCase(pickT());return _pc();};
+const _cd4=canDo;canDo=a=>EXAMRUN?true:_cd4(a);
+const _ev3=evaluate;evaluate=function(sk,dx,ac){if(EXAMRUN)return examEval(sk,dx,ac);return _ev3(sk,dx,ac);};
+function startExam(){EXAMRUN={i:0,n:10,pts:0,log:[],t0:Date.now()};examNext();}
+function examNext(){newClient();$('ptitle').textContent='Экзамен ординатора';$('score').textContent=EXAMRUN.pts+' б.';$('sn').textContent=`Пациентка ${EXAMRUN.i+1} из ${EXAMRUN.n}`;}
+function examEval(sk,dx,ac){const cs=S.case,E_=EXAMRUN;G.book.dx[cs.dx]=1;const cls=classify(cs,ac);
+  const a=sk===cs.skinT,b=dx===cs.dx,c=cls==='ok';E_.pts+=a+b+c;E_.i++;
+  if(!c||!b)E_.log.push(`${DX[cs.dx]}: верно — ${cs.ok.map(x=>ACT[x]).join(' или ')}${b?'':' (диагноз ошибочен)'}`);
+  if(!c)G.book.m['Экзамен. '+DX[cs.dx]+': '+cs.why]=(G.book.m['Экзамен. '+DX[cs.dx]+': '+cs.why]||0)+1;save();
+  showOv(`<div class="card"><h2>Пациентка ${E_.i} из ${E_.n}</h2><p>${a?'✓':'✗'} Тип кожи: ${SKIN[cs.skinT]}<br>${b?'✓':'✗'} Состояние: ${DX[cs.dx]}<br>${c?'✓':'✗'} Решение: ${cs.ok.map(x=>ACT[x]).join(' или ')}${c?'':` (вы выбрали «${ACT[ac]}»)`}</p>
+   <p class="small">${cs.why}</p><p><b>Баллы: ${E_.pts} из ${E_.i*3}</b></p><div class="row"><button class="btn" id="exN">${E_.i>=E_.n?'Результаты':'Следующая пациентка'}</button></div></div>`);
+  $('exN').onclick=()=>{if(E_.i>=E_.n)examEnd();else examNext();};}
+function examEnd(){const E_=EXAMRUN;EXAMRUN=null;const pct=Math.round(E_.pts/(E_.n*3)*100),min=Math.round((Date.now()-E_.t0)/60000);
+  const grade=pct>=90?'Отлично':pct>=75?'Хорошо':pct>=60?'Удовлетворительно':'Нужно повторить';const best=Math.max(G.examBest||0,pct);const rec=pct>(G.examBest||0);G.examBest=best;save();
+  showOv(`<div class="card" style="text-align:center"><h1>🎓 ${grade}</h1><p style="font-size:28px;font-weight:700;color:#1f4f4b">${pct}%</p><p>${E_.pts} из ${E_.n*3} баллов · ${min} мин${rec?' · 🏆 новый рекорд!':` · рекорд ${best}%`}</p>
+   ${E_.log.length?`<div style="text-align:left"><p><b>Разбор ошибок:</b></p><ul>${E_.log.map(l=>'<li>'+l+'</li>').join('')}</ul><p class="small">Подробности в справочнике, раздел «Мои ошибки».</p></div>`:'<p>Ни одной ошибки в решениях!</p>'}
+   <div class="row"><button class="btn alt" id="exM">Меню</button><button class="btn" id="exR">Ещё раз</button></div></div>`);
+  $('exM').onclick=()=>menu();$('exR').onclick=startExam;}
+const _menu2=menu;
+menu=function(){EXAMRUN=null;_menu2();const t=$('mT');if(t)t.insertAdjacentHTML('afterend',`<button class="pbtn" id="mE"><b>🎓 Экзамен ординатора</b>10 случайных пациенток: тип кожи, диагноз, решение. Без денег и процедур.${G.examBest?` Рекорд: ${G.examBest}%.`:''}</button>`);if($('mE'))$('mE').onclick=()=>{audioInit();startExam();};};
+/* ================= ПОЛИРОВКА ================= */
+const PAIN=['Ай!','Ой, больно!','Ммм… неприятно','Аккуратнее, пожалуйста!','Ай-ай!','Щиплет!'];
+const JOY=['Приятно…','Как хорошо','Ммм, расслабляюсь','Кожа как будто дышит','Обожаю это','Так спокойно…'];
+const HELLO=['Здравствуйте, доктор!','Добрый день!','Здравствуйте! Я по записи.','Привет! Мне вас посоветовали.'];
+let BUB=null,PAINV=0,TT=0;
+function say(t,mood){BUB={t,mood:mood||'n',life:2.6};}
+function shake(){try{cv.animate([{transform:'translate(-50%,-50%)'},{transform:'translate(calc(-50% - 7px),-50%)'},{transform:'translate(calc(-50% + 7px),-50%)'},{transform:'translate(calc(-50% - 4px),-50%)'},{transform:'translate(-50%,-50%)'}],{duration:260});}catch(e){}}
+const _mi2=mistake;mistake=function(k,p,t){_mi2(k,p,t);if(S.proc){PAINV=1;if(!BUB||BUB.mood!=='p'||BUB.life<1.5)say(pick(PAIN),'p');}shake();try{navigator.vibrate&&navigator.vibrate(70);}catch(e){}};
+const _next=next;next=function(){const had=S.si>=0&&S.proc;_next();if(had&&S.proc&&!S.done&&Math.random()<.4&&PAINV<.3)say(pick(JOY),'j');};
+const _sc=showCard;showCard=function(){_sc();say(pick(HELLO),'n');};
+function drawMood(c){if(!S.proc&&S.mode!=='diag')return;
+  if(PAINV>.04){const a=PAINV;c.save();c.globalAlpha=a;c.strokeStyle='rgba(110,60,45,.75)';c.lineCap='round';c.lineWidth=2.4;
+    for(const d of [-7,7]){c.beginPath();c.moveTo(360+d,322);c.lineTo(360+d*.6,342);c.stroke();}
+    c.lineWidth=3.5;c.strokeStyle='#4a2c20';for(const [ex,ey] of EYES){c.beginPath();c.moveTo(ex-34,ey-3);c.quadraticCurveTo(ex,ey+8,ex+34,ey-3);c.stroke();}
+    c.lineWidth=1.6;c.strokeStyle='rgba(110,60,45,.6)';for(const s of [-1,1]){const x=360+s*122;for(const dy of [-6,0,6]){c.beginPath();c.moveTo(x,388+dy);c.lineTo(x+s*12,388+dy*1.6);c.stroke();}}
+    c.fillStyle='rgba(160,210,255,.85)';c.beginPath();c.moveTo(450,268);c.quadraticCurveTo(458,282,450,288);c.quadraticCurveTo(442,282,450,268);c.fill();c.restore();}
+  if(BUB){const a=Math.min(1,BUB.life*2);c.save();c.globalAlpha=a;c.font='bold 24px -apple-system,Segoe UI,Roboto,sans-serif';const w=c.measureText(BUB.t).width+28,x=Math.min(W-w-10,470),y=640;
+    c.fillStyle=BUB.mood==='p'?'#fff0ee':BUB.mood==='j'?'#effaf6':'#ffffff';c.strokeStyle=BUB.mood==='p'?'#c0443f':BUB.mood==='j'?'#1f8f85':'#9ab';c.lineWidth=2.5;
+    c.beginPath();c.roundRect(x,y,w,44,18);c.fill();c.stroke();c.beginPath();c.moveTo(x+22,y+2);c.lineTo(432,618);c.lineTo(x+40,y+2);c.fill();c.stroke();c.fillRect(x+20,y+3,24,6);
+    c.fillStyle='#1d2b2a';c.textBaseline='middle';c.fillText(BUB.t,x+14,y+23);c.restore();}}
+function drawLoupe(c){if(!(ptr.down&&ptr.touch&&(S.proc||S.mode==='diag')))return;const r=78,src=38;let lx=ptr.x,ly=ptr.y-170;if(ly<r+10)ly=ptr.y+170;lx=clamp(lx,r+6,W-r-6);
+  c.save();c.beginPath();c.arc(lx,ly,r,0,7);c.clip();c.fillStyle='#fff';c.fillRect(lx-r,ly-r,2*r,2*r);c.drawImage(cv,ptr.x-src,ptr.y-src,src*2,src*2,lx-r,ly-r,2*r,2*r);
+  if(S.tool){c.globalAlpha=.55;drawTool(c,S.tool,lx,ly,.9);c.globalAlpha=1;}c.strokeStyle='rgba(31,79,75,.6)';c.lineWidth=1;c.beginPath();c.moveTo(lx-8,ly);c.lineTo(lx+8,ly);c.moveTo(lx,ly-8);c.lineTo(lx,ly+8);c.stroke();c.restore();
+  c.strokeStyle='#1f4f4b';c.lineWidth=4;c.beginPath();c.arc(lx,ly,r,0,7);c.stroke();}
+const _render=render;
+render=function(){TT+=1/60;const k=1+.0045*(1+Math.sin(TT*1.5))/2;ctx.setTransform(k,0,0,k,360*(1-k),620*(1-k));_render();drawMood(ctx);ctx.setTransform(1,0,0,1,0,0);drawLoupe(ctx);
+  PAINV=Math.max(0,PAINV-.012);if(BUB){BUB.life-=1/60;if(BUB.life<=0)BUB=null;}};
+cv.addEventListener('pointerdown',e=>{ptr.touch=e.pointerType!=='mouse';},true);
+
+/* конфетти и монеты */
+const fx=document.createElement('canvas');fx.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50';document.body.appendChild(fx);
+function confetti(){const c=fx.getContext('2d');fx.width=innerWidth;fx.height=innerHeight;const P=[];const cols=['#f0b429','#2fa596','#e8697a','#7ccf8e','#8a6cc7','#5aa9e6'];
+  for(let i=0;i<140;i++)P.push({x:innerWidth/2+rnd(-60,60),y:innerHeight*.35,vx:rnd(-7,7),vy:rnd(-13,-4),r:rnd(4,8),c:pick(cols),a:rnd(0,6),va:rnd(-.3,.3)});
+  let t=0;const f=()=>{c.clearRect(0,0,fx.width,fx.height);for(const p of P){p.vy+=.35;p.x+=p.vx;p.y+=p.vy;p.a+=p.va;c.save();c.translate(p.x,p.y);c.rotate(p.a);c.fillStyle=p.c;c.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);c.restore();}
+    if(++t<150)requestAnimationFrame(f);else c.clearRect(0,0,fx.width,fx.height);};f();}
+SND.coin=()=>{tone(1318,1318,.08,'square',.05);setTimeout(()=>tone(1760,1760,.14,'square',.05),80);};
+const _fin=finish;finish=function(a,b){const sc=S.score;_fin(a,b);if(sc>=90&&S.proc)setTimeout(confetti,150);if(S.career)setTimeout(SND.coin,350);};
+
+/* фоновая музыка */
+let MUS=null,MUSON=false;try{MUSON=localStorage.getItem('kk_music')==='1';}catch(e){}
+const CH=[[220,277.2,329.6],[196,246.9,293.7],[174.6,220,261.6],[196,246.9,329.6]];
+function musTick(){if(!MUSON||!AC)return;const i=MUS.i++%CH.length,t=AC.currentTime;
+  for(const f of CH[i].concat([CH[i][0]/2])){const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.018,t+1.6);g.gain.linearRampToValueAtTime(0,t+4.6);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+4.7);}
+  if(Math.random()<.6){const o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.value=pick(CH[i])*2;g.gain.setValueAtTime(0,t+1);g.gain.linearRampToValueAtTime(.012,t+1.1);g.gain.exponentialRampToValueAtTime(.0005,t+3);o.connect(g);g.connect(AC.destination);o.start(t+1);o.stop(t+3.1);}}
+function musSet(on){MUSON=on;try{localStorage.setItem('kk_music',on?'1':'0');}catch(e){}$('bMus').textContent=on?'🎵':'🔇';if(on){audioInit();if(!MUS){MUS={i:0,h:setInterval(musTick,4000)};}musTick();}}
+const mb=document.createElement('button');mb.id='bMus';mb.textContent=MUSON?'🎵':'🔇';mb.title='Фоновая музыка';$('top').insertBefore(mb,$('bRe'));mb.onclick=()=>musSet(!MUSON);
+if(MUSON)document.addEventListener('pointerdown',function f(){musSet(true);document.removeEventListener('pointerdown',f);},{once:true});
+/* ================= ФОНЫ РАЗДЕЛОВ И АНИМАЦИИ МЕНЮ ================= */
+const bgc=document.createElement('canvas');bgc.id='bgc';$('app').appendChild(bgc);const bx=bgc.getContext('2d');
+let SCENE=null,SP=[],ST=0;
+const SC={main:['#0f4c47','#2a9184'],train:['#18324f','#3f74a6'],hub:['#f6b98a','#7fb8d8'],shop:['#35265a','#7e5fb0'],book:['#4b3424','#a37650'],rev:['#6e2747','#d4677f'],exam:['#183527','#2f6047']};
+function setScene(n){SCENE=n;const ov=$('ov');ov.classList.toggle('scene',!!n);bgc.style.display=n&&!ov.classList.contains('hide')?'block':'none';
+  if(n){SP=[];const r=()=>Math.random();for(let i=0;i<46;i++)SP.push({x:r(),y:r(),s:r(),v:.3+r()*.7,a:r()*6.3,k:(r()*8)|0});}
+  [...document.querySelectorAll('#ov .pbtn')].forEach((b,i)=>b.style.animationDelay=(120+i*70)+'ms');}
+const _show2=showOv;showOv=function(h){_show2(h);setScene(null);};
+const _hide2=hideOv;hideOv=function(){_hide2();SCENE=null;bgc.style.display='none';$('ov').classList.remove('scene');};
+function leaf(c,x,y,len,ang,sw){c.save();c.translate(x,y);c.rotate(ang+Math.sin(ST*.8+x)*.06);c.strokeStyle='rgba(190,235,215,.55)';c.lineWidth=2.5;c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(len*.3,-len*.1,len,0);c.stroke();
+  for(let i=1;i<8;i++){const t=i/8,px=len*t,py=-len*.1*4*t*(1-t)*.3;for(const s of [-1,1]){c.save();c.translate(px,py);c.rotate(s*.9+Math.sin(ST*1.2+i)*.05*sw);c.fillStyle=`rgba(170,225,200,${.35+.25*t})`;c.beginPath();c.ellipse(9,0,11,5.5,0,0,7);c.fill();c.restore();}}c.restore();}
+function bottleDraw(c,x,y,s,col){c.save();c.translate(x,y);c.scale(s,s);c.fillStyle='rgba(255,255,255,.18)';c.beginPath();c.roundRect(-14,-10,28,40,8);c.fill();c.fillStyle=col;c.beginPath();c.roundRect(-11,2,22,25,6);c.fill();
+  c.fillStyle='rgba(255,255,255,.55)';c.fillRect(-5,-22,10,13);c.fillStyle='rgba(30,30,40,.6)';c.beginPath();c.roundRect(-7,-34,14,13,5);c.fill();c.fillStyle='rgba(255,255,255,.5)';c.fillRect(-9,6,3,16);c.restore();}
+function star5(c,x,y,r){c.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*.45:r;c.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr);}c.closePath();}
+function heart(c,x,y,r){c.beginPath();c.moveTo(x,y+r*.9);c.bezierCurveTo(x-r*1.4,y,x-r*.6,y-r*1.1,x,y-r*.35);c.bezierCurveTo(x+r*.6,y-r*1.1,x+r*1.4,y,x,y+r*.9);c.closePath();}
+function hex(c,x,y,r){c.beginPath();for(let i=0;i<6;i++){const a=i*Math.PI/3;c.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r);}c.closePath();}
+function drawScene(){const dpr=Math.min(2,devicePixelRatio||1),w=bgc.clientWidth,h=bgc.clientHeight;if(!w)return;if(bgc.width!==Math.round(w*dpr)){bgc.width=Math.round(w*dpr);bgc.height=Math.round(h*dpr);}
+  const c=bx;c.setTransform(dpr,0,0,dpr,0,0);const [a,b]=SC[SCENE]||SC.main;const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,a);g.addColorStop(1,b);c.fillStyle=g;c.fillRect(0,0,w,h);
+  const t=ST;
+  if(SCENE==='main'){c.save();c.translate(w*.1,-h*.05);c.rotate(.5+Math.sin(t*.2)*.05);for(let i=0;i<5;i++){c.fillStyle=`rgba(255,255,230,${.05+.02*Math.sin(t+i)})`;c.fillRect(i*70,-50,32,h*1.6);}c.restore();
+    leaf(c,-10,h*.18,w*.45,.35,1);leaf(c,w+10,h*.72,w*.42,Math.PI-.4,1);leaf(c,-10,h*.92,w*.35,-.3,1);
+    for(const p of SP){const y=((p.y-t*.03*p.v)%1+1)%1*h,x=p.x*w+Math.sin(t+p.a)*12,r=3+p.s*12;c.strokeStyle=`rgba(255,255,255,${.25+p.s*.3})`;c.lineWidth=1.5;c.beginPath();c.arc(x,y,r,0,7);c.stroke();c.fillStyle='rgba(255,255,255,.35)';c.beginPath();c.arc(x-r*.35,y-r*.35,r*.22,0,7);c.fill();}}
+  else if(SCENE==='train'){const cols=['rgba(255,200,120,.8)','rgba(150,220,255,.8)','rgba(255,160,180,.8)','rgba(190,240,190,.8)'];
+    SP.slice(0,14).forEach((p,i)=>bottleDraw(c,p.x*w,(p.y*h+Math.sin(t*.9+p.a)*14),.8+p.s*.9,cols[i%4]));
+    for(const p of SP.slice(14)){const y=((p.y-t*.05*p.v)%1+1)%1*h;c.fillStyle=`rgba(255,255,255,${.15+p.s*.3})`;c.beginPath();c.arc(p.x*w,y,1.5+p.s*4,0,7);c.fill();}}
+  else if(SCENE==='hub'){const lv=G.level||0;c.fillStyle='rgba(255,240,200,.85)';c.beginPath();c.arc(w*.82,h*.14,34,0,7);c.fill();
+    for(const p of SP.slice(0,5)){const x=((p.x+t*.01*p.v)%1.3-.15)*w,y=h*(.08+p.y*.22);c.fillStyle='rgba(255,255,255,.8)';for(const [dx,r] of [[0,18],[20,24],[44,17]]){c.beginPath();c.arc(x+dx,y,r,0,7);c.fill();}}
+    const bw=[w*.5,w*.62,w*.78][lv],bh=[h*.22,h*.32,h*.46][lv],bx0=(w-bw)/2,by0=h-bh-h*.06;
+    c.fillStyle='#6aa27a';c.fillRect(0,h*.94,w,h*.06);c.fillStyle=['#f3efe6','#e9f4f2','#f7fbfb'][lv];c.fillRect(bx0,by0,bw,bh);c.fillStyle='#1f4f4b';c.fillRect(bx0-8,by0-12,bw+16,14);
+    const cols=Math.max(3,Math.floor(bw/46)),rows=Math.max(1,Math.floor((bh-60)/42));
+    for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const on=Math.sin(t*.7+i*3.1+j*1.7)>-.3;c.fillStyle=on?'rgba(255,220,130,.95)':'rgba(120,160,170,.6)';c.fillRect(bx0+14+i*(bw-28)/cols,by0+16+j*42,(bw-28)/cols-12,26);}
+    c.fillStyle='#2a6f67';c.fillRect(w/2-16,by0+bh-40,32,40);if(lv===2){c.fillStyle='#e8584f';c.fillRect(w/2-6,by0-46,12,32);c.fillRect(w/2-16,by0-36,32,12);}
+    c.fillStyle='#fff';c.font='bold 13px sans-serif';c.textAlign='center';c.fillText(LEVELS[lv].n,w/2,by0-2);c.textAlign='left';}
+  else if(SCENE==='shop'){const ids=['laser','dars','steam','cryo','bsyr','elec','uno','spray','abrush','hsyr','vas','swabs'];
+    SP.slice(0,16).forEach((p,i)=>{c.save();c.globalAlpha=.55;const x=p.x*w,y=((p.y-t*.015*p.v)%1+1)%1*(h+120)-60;c.translate(x,y);c.rotate(Math.sin(t*.5+p.a)*.4);drawTool(c,ids[i%ids.length],0,0,.7+p.s*.5);c.restore();});
+    for(const p of SP.slice(16)){const tw=.5+.5*Math.sin(t*2+p.a);c.fillStyle=`rgba(255,230,160,${tw*.8})`;star5(c,p.x*w,p.y*h,2+p.s*4);c.fill();}}
+  else if(SCENE==='book'){for(const p of SP){const x=p.x*w+Math.sin(t*.3+p.a)*20,y=((p.y-t*.01*p.v)%1+1)%1*h;c.strokeStyle=`rgba(255,235,200,${.12+p.s*.25})`;c.lineWidth=2;hex(c,x,y,10+p.s*22);c.stroke();
+      if(p.k<2){c.fillStyle='rgba(255,210,170,.25)';c.beginPath();c.arc(x,y,4,0,7);c.fill();}}}
+  else if(SCENE==='rev'){for(const p of SP){const y=((p.y-t*.035*p.v)%1+1)%1*(h+40)-20,x=p.x*w+Math.sin(t+p.a)*15;c.fillStyle=p.k<4?`rgba(255,215,90,${.4+p.s*.5})`:`rgba(255,190,210,${.4+p.s*.5})`;if(p.k<4)star5(c,x,y,5+p.s*9);else heart(c,x,y,5+p.s*9);c.fill();}}
+  else if(SCENE==='exam'){c.font='bold 28px Georgia,serif';const L_=['?','A','B','C','D','E','?','✓'];
+    for(const p of SP){const x=p.x*w,y=p.y*h+Math.sin(t*.6+p.a)*10;c.fillStyle=`rgba(240,245,235,${.12+p.s*.3})`;if(p.k<6)c.fillText(L_[p.k],x,y);else{c.strokeStyle=`rgba(240,245,235,${.15+p.s*.25})`;c.lineWidth=2;c.beginPath();c.arc(x,y,12+p.s*10,0,7);c.stroke();}}}}
+(function bgLoop(){ST+=1/60;if(SCENE&&bgc.style.display==='block')drawScene();requestAnimationFrame(bgLoop);})();
+const HERO=`<div class="hero"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="56" fill="#dff3ef"/>
+ <g class="face"><ellipse cx="60" cy="66" rx="30" ry="38" fill="#f2c7a6"/><path d="M30 52 Q60 10 90 52 Q60 36 30 52Z" fill="#fff" stroke="#e6e1d8"/>
+ <path d="M44 66 Q50 71 56 66 M64 66 Q70 71 76 66" stroke="#5a382b" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+ <path d="M52 88 Q60 93 68 88" stroke="#b8615d" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="45" cy="78" r="5" fill="#f0a49a" opacity=".5"/><circle cx="75" cy="78" r="5" fill="#f0a49a" opacity=".5"/></g>
+ <path class="drop" d="M96 18 Q102 28 96 32 Q90 28 96 18Z" fill="#7cc6e8"/>
+ <path class="sp" d="M20 30 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3Z" fill="#f0b429"/><path class="sp" d="M100 70 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2Z" fill="#2fa596"/><path class="sp" d="M22 92 l2 4 4 2 -4 2 -2 4 -2 -4 -4 -2 4 -2Z" fill="#e08a6e"/></svg></div>`;
+const _m4=menu;menu=function(){_m4();const card=document.querySelector('#ov .card');if(card)card.insertAdjacentHTML('afterbegin',HERO);setScene('main');};
+const _tr=training;training=function(){_tr();setScene('train');};
+const _hb=hub;hub=function(){_hb();setScene('hub');};
+const _sh=shop;shop=function(){_sh();setScene('shop');};
+const _rv=reviews;reviews=function(){_rv();setScene('rev');};
+const _bk=book;book=function(a,b){_bk(a,b);setScene('book');};
+const _ee=examEnd;examEnd=function(){_ee();setScene('exam');};
+/* ---------- Ввод ---------- */
+function pos(e){const r=cv.getBoundingClientRect();return {x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H};}
+cv.addEventListener('pointerdown',e=>{e.preventDefault();audioInit();try{cv.setPointerCapture(e.pointerId);}catch(_){}const p=pos(e);Object.assign(ptr,{down:true,over:true,x:p.x,y:p.y,px:p.x,py:p.y});
+  if(S.mode==='diag'){diagDown(p.x,p.y);return;}
+  const st=step();if(!st||S.adv||S.done)return;
+  if(!S.tool){toast('Сначала выберите инструмент внизу','',1500);return;}
+  if(!st.tools.includes(S.tool)){S.active=false;const nm=TOOLS[S.tool].n;
+    if(EXAM)mistake('wrong'+S.si,3,`«${nm}» на этапе «${st.title}» не используют.`);else toast(`«${nm}» сейчас не нужен. Этап: ${st.title}`,'',1800);return;}
+  S.active=true;st.down&&st.down(p.x,p.y);});
+cv.addEventListener('pointermove',e=>{const p=pos(e);ptr.px=ptr.x;ptr.py=ptr.y;ptr.x=p.x;ptr.y=p.y;ptr.over=true;const st=step();if(ptr.down&&S.active&&st&&st.move&&!S.adv)st.move(p.x,p.y,ptr.px,ptr.py);});
+const up=()=>{ptr.down=false;S.active=false;};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.addEventListener('pointerleave',()=>{ptr.over=false;});
+
+/* ---------- Цикл ---------- */
+function fit(){const s=$('stage'),k=Math.min(s.clientWidth/W,s.clientHeight/H);cv.style.width=W*k+'px';cv.style.height=H*k+'px';}
+window.addEventListener('resize',fit);
+let last=performance.now(),eryAcc=0;
+function update(dt){const st=step();
+  if(st&&!S.done){st.update&&st.update(dt);
+    S.chk+=dt;if(S.chk>.25){S.chk=0;if(st.progress&&!st.quiz){const p=clamp(st.progress(),0,1);$('pb').style.width=(p*100)+'%';
+      if(p>=1&&!S.adv){S.adv=true;S.active=false;SND.ok();toast('Готово ✓','good',1200);setTimeout(next,800);}}}}
+  if(S.proc&&S.proc.id==='peel'&&E){eryAcc+=dt;if(eryAcc>.2){eryUpdate(eryAcc);eryAcc=0;}}
+  if(S.proc){const cur=st&&st.layer;S.fadeAcc=(S.fadeAcc||0)+dt;if(S.fadeAcc>.12){S.fadeAcc=0;if(cur!=='wet')fadeL(L.wet,.3);}
+    if(st&&st.title==='Финальный уход'||st&&st.title==='Постпилинговый уход'){} }
+  for(const p of parts){p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.95;p.vy*=.95;}parts=parts.filter(p=>p.life>0);}
+function render(){ctx.drawImage(L.base.c,0,0);if(typeof drawLipsAug==='function')drawLipsAug(ctx);ctx.drawImage(L.cond.c,0,0);ctx.drawImage(L.red.c,0,0);ctx.drawImage(L.ery.c,0,0);
+  if(S.lesions){for(const l of S.lesions)drawLesion(ctx,l);if(typeof drawHairs==='function')drawHairs(ctx);
+    if((S.client&&S.client.herpes&&S.proc&&S.proc.id==='peel')||(S.case&&S.case.herpes)){const g=ctx.createRadialGradient(425,603,0,425,603,20);g.addColorStop(0,'rgba(215,80,70,.6)');g.addColorStop(1,'rgba(215,80,70,0)');ctx.fillStyle=g;ctx.fillRect(400,580,50,50);
+      for(const [x,y] of [[418,598],[426,594],[432,601],[423,605],[414,604]]){ctx.fillStyle='rgba(255,250,240,.9)';ctx.strokeStyle='rgba(190,110,100,.7)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(x,y,3.6,0,7);ctx.fill();ctx.stroke();}}}
+  ctx.drawImage(L.dirt.c,0,0);ctx.globalAlpha=.32;ctx.drawImage(L.acid.c,0,0);ctx.globalAlpha=(S.proc&&S.proc.id==='mass')?.4:.95;ctx.drawImage(L.prod.c,0,0);ctx.globalAlpha=.6;ctx.drawImage(L.wet.c,0,0);ctx.globalAlpha=.5;ctx.drawImage(L.cream.c,0,0);ctx.globalAlpha=1;
+  if(S.proc&&S.proc.id==='peel'&&S.vz){VZ.forEach((z,i)=>{if(S.vz[i]){const g=ctx.createRadialGradient(z[0],z[1],0,z[0],z[1],20);g.addColorStop(0,'rgba(255,250,215,.85)');g.addColorStop(1,'rgba(255,250,215,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(z[0],z[1],20,0,7);ctx.fill();}
+    else if(S.vzShow&&step()&&step().title==='Защита чувствительных зон'&&!EXAM){ctx.strokeStyle='rgba(31,79,75,.6)';ctx.setLineDash([5,5]);ctx.lineWidth=2;ctx.beginPath();ctx.arc(z[0],z[1],18,0,7);ctx.stroke();ctx.setLineDash([]);}});}
+  const st=step();if(st&&st.drawExtra&&!S.done)st.drawExtra(ctx);
+  for(const p of parts){const a=p.life/p.max;ctx.fillStyle=`rgba(${p.col},${(p.steam?.25:.8)*a})`;ctx.beginPath();ctx.arc(p.x,p.y,p.r*(p.steam?(2-a):1),0,7);ctx.fill();}
+  if(S.tool&&!ptr.touch&&(ptr.over||ptr.down)&&(S.proc||S.mode==='diag')){ctx.save();if(ptr.down)ctx.translate(0,1);drawTool(ctx,S.tool,ptr.x,ptr.y,1);ctx.restore();}}
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;try{update(dt);render();}catch(e){console.error(e);}requestAnimationFrame(loop);}
+drawFace(L.base.x);buildMask();fit();menu();requestAnimationFrame(loop);
+</script>
+<script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}</script>
+</body>
+</html>

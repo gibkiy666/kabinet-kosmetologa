@@ -2426,7 +2426,7 @@ function wBake(id){const m=WMAPS[id],rows=m.rows,H=rows.length,Wd=rows[0].length
   /* окна на задней стене */
   for(let x=2;x<Wd-1;x+=4){const [a,b]=iso(x+.3,1),[a2,b2]=iso(x+1.2,1);c.fillStyle=wxWin(id);c.beginPath();c.moveTo(a+ox,b+oy-18);c.lineTo(a2+ox,b2+oy-18);c.lineTo(a2+ox,b2+oy-44);c.lineTo(a+ox,b+oy-44);c.closePath();c.fill();wxDecor(c,a+ox,b+oy,a2+ox,b2+oy);c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.moveTo(a+ox,b+oy-18);c.lineTo(a2+ox,b2+oy-18);c.lineTo(a2+ox,b2+oy-44);c.lineTo(a+ox,b+oy-44);c.closePath();c.stroke();}
   if(id==='clinic'){const [a,b]=iso(4.2,1);c.fillStyle='#fff';c.fillRect(a+ox-2,b+oy-50,22,24);c.fillStyle='#d0504a';c.fillRect(a+ox+7,b+oy-46,4,16);c.fillRect(a+ox+1,b+oy-40,16,4);}
-  c.font='bold 10px sans-serif';c.textAlign='center';for(const [x,y,t] of m.labels){const [a,b]=iso(x,y);c.fillStyle='rgba(31,79,75,.45)';c.fillText(t,a+ox,b+oy);}
+  
   return {cv:oc,ox,oy};}
 /* ---------- объекты-коробки ---------- */
 function wBox(c,x,y,h,top,l,r,inset){inset=inset==null?.12:inset;const p=[iso(x+inset,y+inset),iso(x+1-inset,y+inset),iso(x+1-inset,y+1-inset),iso(x+inset,y+1-inset)];
@@ -2438,7 +2438,7 @@ function wDrawObj(c,ch,x,y,now){const o=WOBJ[WS.id][ch];if(!o)return;
   if(ch==='D'||ch==='E'){const [a,b]=iso(x+.5,y+.5);c.fillStyle='#7fa7a0';c.fillRect(a-14,b-62,28,58);c.fillStyle='#c98f5a';c.fillRect(a-11,b-58,22,54);c.fillStyle='#ffd27a';c.beginPath();c.arc(a+6,b-30,2.4,0,7);c.fill();
     if(ch==='E'){c.fillStyle='#1f8f85';c.font='bold 9px sans-serif';c.textAlign='center';c.fillText('ВЫХОД',a,b-66);}return;}
   const [,h,t,l,r]=o;const p=wBox(c,x,y,h,t,l,r,ch==='q'||ch==='h'?.22:ch==='g'?.3:.08);const [cxp,cyp]=iso(x+.5,y+.5);
-  if(ch==='T'){if(WS.id==='clinic'||x===4){c.fillStyle='#2d3a40';c.fillRect(cxp-9,cyp-h-22,18,13);c.fillStyle='#7fd1c6';c.fillRect(cxp-7,cyp-h-20,14,9);c.fillStyle='#2d3a40';c.fillRect(cxp-2,cyp-h-9,4,4);}}
+  if(ch==='T'){if(WS.id!=='home'||x===4){c.fillStyle='#2d3a40';c.fillRect(cxp-9,cyp-h-22,18,13);c.fillStyle='#7fd1c6';c.fillRect(cxp-7,cyp-h-20,14,9);c.fillStyle='#2d3a40';c.fillRect(cxp-2,cyp-h-9,4,4);}}
   if(ch==='B'){c.fillStyle='#8fb3e8';c.beginPath();c.moveTo(p[0][0],p[0][1]-h-1);c.lineTo(p[1][0],p[1][1]-h-1);c.lineTo((p[1][0]+p[2][0])/2,(p[1][1]+p[2][1])/2-h-1);c.lineTo((p[0][0]+p[3][0])/2,(p[0][1]+p[3][1])/2-h-1);c.closePath();c.fill();}
   if(ch==='S'){for(let i=1;i<4;i++){c.strokeStyle='rgba(60,35,20,.5)';c.beginPath();c.moveTo(p[3][0],p[3][1]-i*12);c.lineTo(p[2][0],p[2][1]-i*12);c.lineTo(p[1][0],p[1][1]-i*12);c.stroke();}
     const cols=['#d0504a','#5b8def','#f0b429','#7ccf8e'];for(let i=0;i<6;i++){c.fillStyle=cols[i%4];const tt=i/6;c.fillRect(p[3][0]+(p[2][0]-p[3][0])*tt+2,p[3][1]+(p[2][1]-p[3][1])*tt-22,3,9);}}
@@ -2487,6 +2487,7 @@ function wDraw(now){const cv=$('wld'),c=cv.getContext('2d'),Z=WS.zoom*WS.dpr;con
   for(const o of WS.objs){while(ai<act.length&&act[ai].fx+act[ai].fy+.6<o.k)wPerson(c,act[ai++],now);o.ch==='#'?wLowWall(c,o.x,o.y):wDrawObj(c,o.ch,o.x,o.y,now);}
   while(ai<act.length)wPerson(c,act[ai++],now);
   if(WS.near&&WS.near.ch){const [a,b]=iso(WS.near.x+.5,WS.near.y+.5);c.fillStyle='rgba(255,210,90,.95)';c.beginPath();c.arc(a,b-70+Math.sin(now/200)*3,5,0,7);c.fill();}
+  c.font='bold 11px sans-serif';c.textAlign='center';for(const [x,y,t] of WS.map.labels){const [a,bb]=iso(x,y);const w=c.measureText(t).width+12;c.fillStyle='rgba(255,255,255,.8)';c.beginPath();c.roundRect(a-w/2,bb-12,w,17,8);c.fill();c.fillStyle='#1f4f4b';c.fillText(t,a,bb+1);}c.textAlign='left';
   for(const n of act)wBub(c,n);
   c.setTransform(1,0,0,1,0,0);
   if(D.phase==='evening'&&WS.id==='home'){c.fillStyle='rgba(20,25,70,.28)';c.fillRect(0,0,cv.width,cv.height);}
@@ -2645,6 +2646,93 @@ const _wDrawObj6=wDrawObj;wDrawObj=function(c,ch,x,y,now){const cl=D.stage==='cl
   if(ch==='T'&&eq.dermo){c.fillStyle='#333';c.fillRect(a+8,b-26,4,9);c.fillStyle='#9fe3ff';c.beginPath();c.arc(a+10,b-27,3,0,7);c.fill();}
   if(ch==='n'&&eq.lab){c.fillStyle='#e6e6e6';c.fillRect(a-4,b-36,8,12);c.fillStyle='#555';c.fillRect(a-1,b-44,3,9);c.fillRect(a-6,b-25,12,3);}
   if(ch==='c'&&y===3&&eq.cryo){c.fillStyle='#b9c4cc';c.beginPath();c.ellipse(a+18,b-14,6,12,0,0,7);c.fill();c.fillStyle='rgba(255,255,255,.75)';if(Math.sin(now/400)>0){c.beginPath();c.arc(a+18,b-30,4,0,7);c.fill();}}};
+menu();
+
+/* ================= ЦЕНТР ПО РЕАЛЬНОЙ ПЛАНИРОВКЕ: два этажа ================= */
+/* ИМЕНА РЕАЛЬНЫХ ЛЮДЕЙ — только здесь. Чтобы заменить или скрыть, правьте этот массив
+   (например, заменить на «Профессор кафедры»). Игра никак не характеризует этих людей. */
+const PROFS=[
+ {name:'Эшбоев Эгамберди Хусанович',short:'Эшбоев Э. Х.'},
+ {name:'Рахматов Акрам Баратович',short:'Рахматов А. Б.'},
+ {name:'Лукьянов Александр Михайлович',short:'Лукьянов А. М.'}];
+Object.assign(WMAPS,{
+ c1:{name:'1 этаж',rows:["#####################","#k....n#L....Z#.M.S.#","#..T...#.c..c.#.....#","#..h...#......#.RR..#","#......#..g...#.....#","####.######.#####.###","#U..................#","#....qqqqq...g......E","#####################"],
+  zones:[[1,1,6,4,'#dff3ee','#d2ebe5'],[8,1,13,4,'#f7e3ec','#efd6e1'],[15,1,19,4,'#e2eefb','#d6e5f6'],[1,6,19,7,'#e7eeed','#dbe5e3'],[4,5,4,5,'#e7eeed','#dbe5e3'],[11,5,11,5,'#e7eeed','#dbe5e3'],[17,5,17,5,'#e7eeed','#dbe5e3']],
+  labels:[[3.5,4.7,'Поликлиника · кабинет врача'],[10.5,4.7,'Косметология'],[17,4.7,'Регистратура · лаборатория'],[9,7.9,'1 этаж · холл']],
+  desk:{seat:[3,1],chair:[3,3]},exit:[19,7],stairs:[2,6],other:'c2'},
+ c2:{name:'2 этаж',rows:["##########################","#n..b#b..b#.M.b#b..b#K.SN#","#.T..#....#....#....#....#","#.h.b#b..u#b..b#b..b#.ff.#","#....#....#....#....#....#","###.####.####.####.####.##","#U.......................#","#...qqqqq..g............g#","###.#########.####.####.##","#L.......Z#...S#...S#...S#","#.c...c...#.P..#.P..#.P..#","#.........#....#....#....#","##########################"],
+  zones:[[1,1,4,4,'#dff3ee','#d2ebe5'],[6,1,9,4,'#f6e9f3','#eedde9'],[11,1,14,4,'#eef3dc','#e4ebcd'],[16,1,19,4,'#dff3ee','#d2ebe5'],[21,1,24,4,'#f1e6d4','#e8dbc5'],[1,6,24,7,'#e7eeed','#dbe5e3'],[1,9,9,11,'#e2eefb','#d6e5f6'],[11,9,14,11,'#efe7da','#e6dccb'],[16,9,19,11,'#efe7da','#e6dccb'],[21,9,24,11,'#efe7da','#e6dccb'],
+   [3,5,3,5,'#e7eeed','#dbe5e3'],[8,5,8,5,'#e7eeed','#dbe5e3'],[13,5,13,5,'#e7eeed','#dbe5e3'],[18,5,18,5,'#e7eeed','#dbe5e3'],[23,5,23,5,'#e7eeed','#dbe5e3'],[3,8,3,8,'#e7eeed','#dbe5e3'],[13,8,13,8,'#e7eeed','#dbe5e3'],[18,8,18,8,'#e7eeed','#dbe5e3'],[23,8,23,8,'#e7eeed','#dbe5e3']],
+  labels:[[3,4.8,'1 · Дерматология'],[8,4.8,'2 · Репродуктивные нарушения'],[13,4.8,'3 · Микология'],[18,4.8,'4 · Дерматология'],[23,4.8,'Ординаторская'],
+   [13,11.8,'Проф. '+PROFS[0].short],[18,11.8,'Проф. '+PROFS[1].short],[23,11.8,'Проф. '+PROFS[2].short],[5.5,11.8,'Процедурный кабинет'],[14,6.9,'2 этаж · коридор']],
+  desk:{seat:[2,1],chair:[2,3]},exit:[2,6],stairs:[2,6],other:'c1'}
+});
+WOBJ.c1=Object.assign({},WOBJ.clinic,{U:['Лестница',0],M:['Микроскоп',20,'#dfe6ea','#b9c3c9','#a7b2b9']});
+WOBJ.c2=Object.assign({},WOBJ.clinic,{U:['Лестница',0],M:['Микроскоп',20,'#dfe6ea','#b9c3c9','#a7b2b9'],b:['Койка',12,'#f6f8fb','#c9d3e0','#b5c0d0'],u:['Аппарат УЗИ',28,'#d9e1e6','#aab6bd','#98a5ad'],P:['Стол профессора',18,'#8c6a4f','#6f533e','#5e4635']});
+/* рисунок лестницы и мелочей */
+const _wDrawObj7=wDrawObj;wDrawObj=function(c,ch,x,y,now){
+  if(ch==='U'){for(let i=0;i<4;i++)wBox(c,x,y,6+i*8,i%2?'#c9d6d4':'#d8e3e1','#9fb3b0','#8ea5a2',.05+i*.1);const [a,b]=iso(x+.5,y+.5);c.fillStyle='#1f6f68';c.font='bold 9px sans-serif';c.textAlign='center';c.fillText(WS.id==='c1'?'↑ 2 этаж':'↓ 1 этаж',a,b-48);return;}
+  _wDrawObj7(c,ch,x,y,now);const [a,b]=iso(x+.5,y+.5);
+  if(ch==='M'){c.fillStyle='#555';c.fillRect(a-1,b-38,3,10);c.fillRect(a-5,b-24,10,3);c.fillStyle='#e6e6e6';c.fillRect(a-3,b-30,6,6);}
+  if(ch==='u'){c.fillStyle='#2d3a40';c.fillRect(a-8,b-46,16,11);c.fillStyle='#6a7f8c';c.fillRect(a-6,b-44,12,7);}
+  if(ch==='b'){c.fillStyle='#ffffff';c.beginPath();c.ellipse(a-6,b-15,6,3,0,0,7);c.fill();}
+  if(ch==='P'){c.fillStyle='#f4f1e8';c.fillRect(a-6,b-22,9,6);c.fillStyle='#2d3a40';c.fillRect(a+4,b-28,8,7);}};
+/* ---------- переключение этажей ---------- */
+function wWorkMap(){return D.stage==='res'?'c2':'c1';}
+function wSwitch(id,spawn){wLoad(id);WS.npc=WS.fl[id]||(WS.fl[id]=[]);if(spawn){WS.pl.fx=spawn[0];WS.pl.fy=spawn[1];WS.pl.path=[];WS.pl.cb=null;}const [a,b]=iso(WS.pl.fx,WS.pl.fy);WS.cx=a;WS.cy=b;wShow();}
+function wMkStaff(map,o){const n=wMk(Object.assign({staff:true,sp:1.2,emo:'calm'},o));(WS.fl[map]||(WS.fl[map]=[])).push(n);return n;}
+function centerClinic(){const sh=D.shift,work=wWorkMap(),key=D.day+':'+sh.kind+':'+work;const fresh=WS.shKey!==key||!WS.fl;
+  if(fresh){WS.shKey=key;WS.fl={c1:[],c2:[]};WS.work=work;
+    const nurseW=work==='c2'?[2,6,23,7]:[2,6,19,7];
+    wMkStaff(work,{role:'nurse',look:{tone:[226,180,148],cloth:'#7cc7e8',hair:'#2a1d16',f:true},fx:12,fy:6,wander:nurseW,sp:1.3,act:{l:'Медсестра',f:()=>{const n=WS.npc.find(x=>x.role==='nurse');if(n)wSay(n,pick(['Доктор, карты пациентов на столе.','Кофе в ординаторской свежий!','Очередь сегодня большая.','Не забудьте про контрольных.']),2.8);}}});
+    wMkStaff('c1',{role:'cosm',look:{tone:[244,212,186],cloth:'#f7d6e4',hair:'#d9b26a',f:true},fx:10,fy:3,wander:[8,1,13,4],act:{l:'Косметолог',f:()=>{const n=WS.npc.find(x=>x.role==='cosm');if(n)wSay(n,pick(['Пилинги расписаны на неделю вперёд.','Пациентам с акне — сначала к дерматологу!','Сегодня много записей на чистку.']),2.8);}}});
+    wMkStaff('c1',{role:'reg',look:{tone:[205,156,120],cloth:'#4fb3a7',hair:'#1b1b1b',f:true},fx:17,fy:2,act:{l:'Регистратура',f:()=>{const n=WS.npc.find(x=>x.role==='reg');if(n)wSay(n,`Ваш кабинет — ${work==='c2'?'на 2 этаже, 1-е отделение':'здесь, на 1 этаже'}. Пациентов сегодня: ${sh.list.length}.`,3.2);}}});
+    if(BOSS[D.stage]){const b=BOSS[D.stage],bm=D.stage==='res'?'c2':'c1';const bn=wMkStaff(bm,{role:'boss',look:{tone:[226,180,148],cloth:'#e8eef0',hair:'#9a9a9a',f:D.stage==='poly',old:true},fx:bm==='c2'?22:16,fy:bm==='c2'?2:2,wander:bm==='c2'?[21,2,24,4]:[15,1,19,4],act:{l:'Поговорить: '+b[1],f:()=>{wHide();bossTalk();}}});
+      bn.bub={t:D.bossDay===D.day?'Работайте, коллега.':'Коллега, зайдите на разбор!',until:WS.t+4};}
+    PROFS.forEach((p,i)=>{const x=[12,17,22][i];wMkStaff('c2',{role:'prof',pi:i,look:{tone:[226,180,148],cloth:'#ffffff',hair:'#8a8a8a',f:false,old:true},fx:x,fy:9,dir:1,act:{l:'Профессор '+p.short,f:()=>{wHide();profTalk(i);}}});});
+    /* пациенты сразу сидят в очереди своего этажа */
+    const seats=WMAPS[work].rows.flatMap((r,y)=>[...r].map((ch,x)=>ch==='q'?[x,y]:null).filter(Boolean));
+    sh.list.forEach((p,i)=>{if(i<sh.i)return;const t=DCASES[p.cid],s=seats[(i-sh.i)%seats.length];
+      const n=wMk({role:'pat',idx:i,p,look:rPatLook(p,t),fx:s[0],fy:s[1],sit:1,dir:1,emo:p.type==='fu'?(p.good?'calm':'sad'):'worry',sp:2.8});
+      n.act={l:'Поговорить: '+p.name,f:()=>{if(n.idx===D.shift.i)wInvite();else wSay(n,'Я за '+D.shift.list[D.shift.i].name+'. Жду своей очереди.',2.5);}};WS.fl[work].push(n);});
+    WS.pl=wMk({role:'pl',fx:19,fy:7,dir:-1,emo:D.energy<25?'tired':'calm'});wSwitch('c1');
+    wSay(WS.pl,work==='c2'?'Мне на 2 этаж, в отделение.':'Доброе утро, коллеги!',2.6);return;}
+  /* возврат после приёма */
+  if(WS.id!==WS.work&&WS.id!=='c1'&&WS.id!=='c2')wSwitch(WS.work);else{WS.npc=WS.fl[WS.id];wShow();}
+  const m=WMAPS[WS.work];(WS.fl[WS.work]||[]).forEach(n=>{if(n.role==='pat'&&n.idx<sh.i&&!n.leaving){n.leaving=true;n.act=null;n.sit=0;const sc=sh.scores[n.idx];n.emo=sc>=85?'happy':sc>=60?'calm':'sad';
+    n.bub={t:sc>=85?'Спасибо, доктор!':sc>=60?'До свидания.':'Хм…',until:WS.t+2.5};if(WS.id===WS.work)wGo(n,m.exit[0],m.exit[1],false,()=>{n.gone=true;});else n.gone=true;}});
+  WS.fl[WS.work]=WS.fl[WS.work].filter(n=>!n.gone);if(WS.id===WS.work)WS.npc=WS.fl[WS.work];
+  wSay(WS.pl,sh.i<sh.list.length?'Следующий!':'Всё.',1.8);}
+function profTalk(i){const p=PROFS[i];const done=(D.profDay||{})[i]===D.day;
+  dShow(`<div class="card"><h2>🎓 Профессорский кабинет</h2><p><b>Профессор ${p.name}</b></p><p class="small">Сюда можно прийти на консультацию со сложным клиническим случаем.</p>
+   ${done?'<div class="client">Сегодня вы уже были на консультации. Приходите в другой день.</div>':btn('prC','📂 Обсудить сложный случай','Консультация займёт время: −10 энергии, +20 XP.')}
+   <div class="row"><button class="btn" id="prB">🚶 Вернуться</button></div></div>`);
+  if($('prC'))$('prC').onclick=()=>{D.profDay=D.profDay||{};D.profDay[i]=D.day;D.energy-=10;D.xp+=20;D.mood+=3;dClamp();dSave();SND.ok();toast('Консультация: +20 XP','good',1800);profTalk(i);};
+  $('prB').onclick=wEnter;}
+/* ---------- переопределения ---------- */
+const _wClinic7=wClinic;wClinic=function(){if(D.stage==='clinic')return _wClinic7();centerClinic();};
+const _wInvite7=wInvite;wInvite=function(){if(D.stage==='clinic'||!WMAPS[WS.id]||!WMAPS[WS.id].desk)return _wInvite7();
+  const sh=D.shift;if(!sh||wInviting)return;if(WS.id!==WS.work){wSay(WS.pl,WS.work==='c2'?'Мой кабинет на 2 этаже.':'Мой кабинет на 1 этаже.',2.4);return;}
+  const p=sh.list[sh.i];if(!p)return;const m=WMAPS[WS.id],n=WS.npc.find(x=>x.role==='pat'&&x.idx===sh.i);
+  const open=()=>{wInviting=false;if(!WS.on)return;wHide();p.type==='fu'?fuVisit(p):apStart(p);};
+  const go=()=>{WS.pl.dir=1;wSay(WS.pl,`${p.name}, проходите!`,2);if(!n)return open();n.sit=0;n.act=null;wSay(n,p.type==='fu'?'Иду, доктор! Я на контроль.':'Иду! '+(DCASES[p.cid].cc.split(/[.!?]/)[0])+'…',3);
+    if(!wGo(n,m.desk.chair[0],m.desk.chair[1],true,()=>{n.sit=1;n.dir=-1;setTimeout(open,650);}))open();};
+  wInviting=true;const px=Math.round(WS.pl.fx),py=Math.round(WS.pl.fy);if(px===m.desk.seat[0]&&py===m.desk.seat[1])return go();
+  const path=wPath(px,py,m.desk.seat[0],m.desk.seat[1]);if(!path)return go();WS.pl.path=path;WS.pl.cb=go;};
+const _wObjAct7=wObjAct;wObjAct=function(ch,x,y){const m=WMAPS[WS.id];if(WS.id==='c1'||WS.id==='c2'){
+   if(ch==='U')return {l:WS.id==='c1'?'Лестница на 2 этаж':'Лестница на 1 этаж',f:()=>{WS.fade=1;SND.tick();wSwitch(m.other,WMAPS[m.other].stairs);}};
+   if(ch==='b')return {l:'Палата',f:()=>wSay(WS.pl,'Стационарные пациенты отделения.',2.2)};
+   if(ch==='M')return {l:'Микроскоп',f:()=>wSay(WS.pl,WS.id==='c2'?'Микологическая лаборатория: соскобы на грибы.':'Лаборатория: мазки и соскобы.',2.6)};
+   if(ch==='u')return {l:'Аппарат УЗИ',f:()=>wSay(WS.pl,'Кабинет УЗИ отделения репродуктивных нарушений.',2.6)};
+   if(ch==='P'){const i=[12,17,22].indexOf(x);if(i>=0)return {l:'Профессор '+PROFS[i].short,f:()=>{wHide();profTalk(i);}};}
+   if(ch==='E')return {l:'Выход',f:()=>{if(D.shift)wSay(WS.pl,'Смена ещё не закончена.',2);else wEnter();}};
+   if((ch==='c'||ch==='Z'||ch==='L')&&WS.id==='c1')return {l:'Косметология',f:()=>wSay(WS.pl,'Кабинет косметологии центра. Подработка — в выходные (📋 Дела).',3)};
+   if(ch==='N')return {l:'Доска объявлений',f:()=>{wHide();if(D.stage==='res'&&D.ct&&!D.ct.done)ctScreen(wEnter);else achScreen(wEnter);}};}
+  return _wObjAct7(ch,x,y);};
+const _wTip7=wTipText;wTipText=function(){if((WS.id==='c1'||WS.id==='c2')&&D.shift){const p=D.shift.list[D.shift.i];if(!p)return '';
+   if(WS.id!==WS.work)return `Ваш кабинет на ${WS.work==='c2'?'2 этаже (1-е отделение)':'1 этаже'}: идите к лестнице.`;return `Пациент: ${p.name}. Подойдите к столу и пригласите.`;}return _wTip7();};
+/* окна и крест только на задней стене — wBake общий; ярлык этажа в HUD */
+const _wHud7=wHud;wHud=function(){_wHud7();if(WS.id==='c1'||WS.id==='c2'){const t=$('wTip');if(t)t.insertAdjacentHTML('beforebegin',`<div style="font-size:12px">🏥 Центр · ${WMAPS[WS.id].name}</div>`);}};
 menu();
 
 

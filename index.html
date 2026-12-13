@@ -1956,9 +1956,9 @@ function rPerson(c,x,a,now,isDoc,sit){const L=isDoc?docLook():a.look;const base=
   if(isDoc&&a.tool==='wood'){c.fillStyle='#444';c.fillRect(hx-3,hy-6,10,6);c.fillStyle='rgba(150,110,255,.35)';c.beginPath();c.moveTo(hx+6,hy-6);c.lineTo(hx+30,hy-18);c.lineTo(hx+30,hy+4);c.closePath();c.fill();}
   if(isDoc&&a.tool==='glove'){c.fillStyle='#8fd3ff';c.beginPath();c.arc(hx,hy+1,3.4,0,7);c.fill();}
   /* голова */
-  const hy0=ty-13;c.fillStyle=skinD;c.fillRect(-3,ty-4,6,6);c.fillStyle=skin;c.beginPath();c.arc(0,hy0,12,0,7);c.fill();
+  const hy0=ty-13;if(L.f){c.fillStyle=L.hair;c.beginPath();c.ellipse(-6,hy0+3,9,13,.15,0,7);c.fill();}c.fillStyle=skinD;c.fillRect(-3,ty-4,6,6);c.fillStyle=skin;c.beginPath();c.arc(0,hy0,12,0,7);c.fill();
   c.fillStyle=L.hair;c.beginPath();c.arc(0,hy0-3,12.4,Math.PI*1.02,Math.PI*1.98);c.fill();
-  if(L.f){c.beginPath();c.ellipse(-10,hy0+4,4,10,0,0,7);c.ellipse(10,hy0+4,4,10,0,0,7);c.fill();}
+  if(L.f){c.beginPath();c.ellipse(-10,hy0+2,3.5,8,0,0,7);c.fill();}
   if(isDoc&&L.cap){c.fillStyle='#fff';rRR(c,-11,hy0-16,22,7,3);c.fill();c.fillStyle='#d0504a';c.fillRect(-2,hy0-15,4,5);c.fillRect(-4,hy0-13,8,1.6);}
   if(!isDoc&&L.spot==='head'){c.fillStyle=skin;c.beginPath();c.arc(-5,hy0-9,4,0,7);c.fill();}
   /* лицо и эмоции */
@@ -2883,6 +2883,73 @@ const _dShow8=dShow;dShow=function(h){_dShow8(h);if(!$('dAch')||$('dLog'))return
   if($('dLog'))$('dLog').onclick=()=>{SND.tick();logScreen(dHome);};$('dPrf').onclick=()=>{SND.tick();profScreen(dHome,true);};};
 pSync();
 const _dGoal8=dGoal;dGoal=function(){const r=pRole();if(D.stage==='poly'&&r!=='doc'){const n=(D.stats.nurse||0);return r==='cosm'?'':dBar('🎯 Опыт в процедурном (смен)',Math.min(100,n*5),'#7ccf8e',n+' смен');}return _dGoal8();};
+
+/* ================= ЛАБОРАНТ: микроскопия соскобов и мазков ================= */
+ROLES.lab={t:'Лаборант',d:'Лаборатория 1-го этажа: микроскопия соскобов на грибы и клеща, мазков по Граму. Оклад за смену.'};
+{const o=ROLES.other;delete ROLES.other;ROLES.other=o;}
+/* препараты: [ключ, верный ответ, пояснение, источник] */
+const SLIDES={
+ mite:['Чесоточный клещ и яйца — чесотка подтверждена','Соскоб с 40% молочной кислотой. Препарат положительный, если найдены самка, самец, личинка, нимфа, яйца, пустые яйцевые оболочки или линечные шкурки.','КП «Чесотка», РСНПМЦДВиК'],
+ scyb:['Только экскременты клеща — взять соскобы с других участков','Если в препарате только экскременты, по протоколу нужно исследовать соскобы с других участков кожи.','КП «Чесотка», РСНПМЦДВиК'],
+ hyph:['Мицелий гриба — микоз подтверждён','Микроскопия чешуек кожи и ногтей на грибы — основной метод подтверждения микоза стоп. Нити мицелия ветвятся и разделены перегородками.','КП «Микоз стоп», РСНПМЦДВиК (вид мицелия — учебное описание)'],
+ micro:['Чехол из мелких спор вокруг волоса — микроспория','При микроспории споры гриба окружают волос, образуя чехол (особенно у корня обломанных волос).','КП «Микроспория», РСНПМЦДВиК'],
+ gono:['Грамотрицательные диплококки внутри лейкоцитов — гонорея','Гонококки — грамотрицательные бобовидные диплококки. Мазок окрашивают метиленовым синим и по Граму; у мужчин с выделениями чувствительность 90–100%.','КП «Гонорея», РСНПМЦДВиК'],
+ neg:['Патогенных элементов не найдено','Видны только клетки эпителия. Один отрицательный результат не всегда исключает диагноз: при микроспории для излечения нужны три отрицательных контроля.','КП «Микроспория», РСНПМЦДВиК']};
+const SLIDE_ORD=['mite','scyb','hyph','micro','gono','neg'];
+const SLIDE_SRC={mite:'Соскоб с кожи кисти (чесоточный ход), 40% молочная кислота',scyb:'Соскоб с папулы на животе, 40% молочная кислота',hyph:'Чешуйки с межпальцевого промежутка стопы',micro:'Обломанный волос с волосистой части головы ребёнка',gono:'Мазок из уретры, окраска по Граму',neg:'Чешуйки с бляшки на локте'};
+function drawSlide(cv,k,seed){const c=cv.getContext('2d'),W=cv.width,H=cv.height,R=dRng(seed),r=W/2-4;c.clearRect(0,0,W,H);c.save();c.fillStyle='#111';c.fillRect(0,0,W,H);
+  c.beginPath();c.arc(W/2,H/2,r,0,7);c.clip();const gram=k==='gono';c.fillStyle=gram?'#f6eef0':'#f1ecd9';c.fillRect(0,0,W,H);
+  const rr=(a,b)=>a+R()*(b-a);
+  if(!gram)for(let i=0;i<9;i++){const x=rr(0,W),y=rr(0,H),s=rr(30,55);c.fillStyle='rgba(205,196,170,.45)';c.strokeStyle='rgba(150,140,110,.5)';c.beginPath();for(let j=0;j<6;j++){const a=j/6*6.28+R()*.4,q=s*(.75+R()*.3);c.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q);}c.closePath();c.fill();c.stroke();
+    c.fillStyle='rgba(120,110,90,.35)';c.beginPath();c.ellipse(x,y,5,4,0,0,7);c.fill();}
+  if(k==='hyph'){c.strokeStyle='rgba(70,95,60,.85)';c.lineWidth=3;const br=(x,y,a,len,d)=>{let px=x,py=y;for(let s=0;s<len;s++){a+=R()*.3-.15;const nx=px+Math.cos(a)*9,ny=py+Math.sin(a)*9;c.beginPath();c.moveTo(px,py);c.lineTo(nx,ny);c.stroke();
+     if(s%3===2){c.save();c.lineWidth=1.5;c.beginPath();c.moveTo(nx-Math.sin(a)*3,ny+Math.cos(a)*3);c.lineTo(nx+Math.sin(a)*3,ny-Math.cos(a)*3);c.stroke();c.restore();}
+     if(d<2&&R()<.12)br(nx,ny,a+(R()<.5?.7:-.7),len-s,d+1);px=nx;py=ny;}};
+    for(let i=0;i<3;i++)br(rr(20,W-20),rr(20,H-20),rr(0,6.28),rr(14,24),0);}
+  if(k==='micro'){c.save();c.translate(W/2,H/2);c.rotate(rr(-.6,.6));c.fillStyle='#8a5a2b';c.fillRect(-W,-9,W*2,18);c.fillStyle='rgba(60,35,15,.5)';c.fillRect(-W,-2,W*2,4);
+    c.fillStyle='rgba(90,110,80,.8)';for(let i=0;i<420;i++){const x=rr(-W*.8,W*.2),y=(R()<.5?-1:1)*rr(8,17);c.beginPath();c.arc(x,y,rr(1.6,2.4),0,7);c.fill();}c.restore();}
+  if(k==='mite'||k==='scyb'){if(k==='mite'){const x=W*.45,y=H*.45;c.fillStyle='rgba(210,180,130,.85)';c.strokeStyle='#8a6a3a';c.lineWidth=2;c.beginPath();c.ellipse(x,y,48,38,.2,0,7);c.fill();c.stroke();
+      c.lineWidth=3;for(const [dx,dy,ax,ay] of [[-40,-18,-58,-30],[-30,-30,-44,-48],[-38,14,-58,22],[-26,28,-40,44],[38,20,54,34],[30,30,42,48]]){c.beginPath();c.moveTo(x+dx,y+dy);c.lineTo(x+ax,y+ay);c.stroke();}
+      c.fillStyle='rgba(140,100,60,.6)';for(let i=0;i<12;i++){c.beginPath();c.arc(x+rr(-25,25),y+rr(-18,18),2,0,7);c.fill();}
+      for(let i=0;i<3;i++){const ex=W*.72+i*14,ey=H*.68-i*30;c.fillStyle='rgba(235,225,190,.9)';c.strokeStyle='#9b8a5a';c.lineWidth=1.5;c.beginPath();c.ellipse(ex,ey,17,10,.5,0,7);c.fill();c.stroke();}}
+    c.fillStyle='rgba(70,45,25,.85)';for(let g=0;g<(k==='scyb'?5:2);g++){const gx=rr(40,W-40),gy=rr(40,H-40);for(let i=0;i<7;i++){c.beginPath();c.arc(gx+rr(-9,9),gy+rr(-9,9),rr(2,3.5),0,7);c.fill();}}}
+  if(gram){for(let i=0;i<7;i++){const x=rr(30,W-30),y=rr(30,H-30);c.fillStyle='rgba(235,190,205,.8)';c.beginPath();c.arc(x,y,24,0,7);c.fill();c.fillStyle='rgba(120,50,130,.85)';
+      for(let j=0;j<3;j++){c.beginPath();c.ellipse(x-8+j*8,y+(j%2?-4:4),6,5,0,0,7);c.fill();}
+      if(i<5){c.fillStyle='#d23a5a';for(let d=0;d<4;d++){const px=x+rr(-14,14),py=y+rr(-14,14);c.beginPath();c.ellipse(px-2.2,py,2.2,3,0,0,7);c.ellipse(px+2.2,py,2.2,3,0,0,7);c.fill();}}}
+    c.fillStyle='rgba(200,170,190,.6)';for(let i=0;i<4;i++){c.beginPath();c.ellipse(rr(0,W),rr(0,H),26,18,R()*3,0,7);c.fill();}}
+  const g=c.createRadialGradient(W/2,H/2,r*.55,W/2,H/2,r);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.45)');c.fillStyle=g;c.fillRect(0,0,W,H);c.restore();}
+let LB=null;
+function labQ(cb){const k=LB.ks[LB.i],seed=(Math.random()*1e6)|0,opts=[k,...SLIDE_ORD.filter(x=>x!==k).sort(()=>Math.random()-.5).slice(0,3)].sort(()=>Math.random()-.5);
+  dTop();$('sn').textContent='Лаборатория';
+  dShow(`<div class="card"><h2>🔬 ${LB.title} · ${LB.i+1}/${LB.ks.length}</h2><p class="small">${SLIDE_SRC[k]}</p>
+   <canvas id="lbc" width="300" height="300" style="width:min(300px,80vw);display:block;margin:0 auto;border-radius:50%"></canvas><p><b>Что в препарате?</b></p>
+   ${opts.map(x=>`<button class="pbtn" data-lb="${x}">${SLIDES[x][0]}</button>`).join('')}</div>`);drawSlide($('lbc'),k,seed);
+  for(const b of document.querySelectorAll('#ov [data-lb]'))b.onclick=()=>{const ok=b.dataset.lb===k;if(ok){LB.ok++;SND.ok();}else SND.bad();if(LB.work){D.energy-=4;if(ok)D.xp+=8;dClamp();dSave();}
+    dShow(`<div class="card"><h2>${ok?'✓ Верно':'✗ Неверно'}</h2><p>Правильно: <b>${SLIDES[k][0]}</b></p><p class="small">${SLIDES[k][1]}</p><p class="small">Источник: ${SLIDES[k][2]}</p>
+     <div class="row"><button class="btn" id="lbN">${LB.i+1<LB.ks.length?'Следующий препарат →':'Готово'}</button></div></div>`);
+    $('lbN').onclick=()=>{LB.i++;if(LB.i<LB.ks.length)labQ(cb);else cb();};};}
+function labStart(kind){const duty=kind==='duty',n=duty?4:5;D.phase='shift';D.energy-=duty?14:8;D.msg='';dSave();
+  LB={ks:SLIDE_ORD.slice().sort(()=>Math.random()-.5).slice(0,n),i:0,ok:0,work:true,title:duty?'Дежурная лаборатория':'Лаборатория'};
+  labQ(()=>{const n=LB.ks.length,bonus=LB.ok*2;let lines=[];D.stats.lab=(D.stats.lab||0)+1;
+    if(duty){const pay=Math.round(ECON.duty*.6);D.money+=pay;lines.push(`Оплата дежурства 💰${pay} — сразу.`);}
+    else{D.weekEarn+=NS_PAY+bonus;lines.push(`Начислено: оклад 💰${NS_PAY} + премия ${bonus}.`);if(wd()===4){D.money+=D.weekEarn;lines.push(`<b>Пятница — зарплата: +💰${D.weekEarn}.</b>`);D.weekEarn=0;}}
+    if(LB.ok>=n-1){D.rep+=1;D.mood+=3;lines.push('Врачи благодарят за точные ответы.');}
+    D.phase='evening';D.msg=lines.join(' ');const ok=LB.ok;LB=null;dClamp();dSave();
+    dShow(`<div class="card"><h2>Смена окончена</h2><p>Верно: <b>${ok} из ${n}</b></p><p>${lines.join('<br>')}</p>${dStats()}<div class="row"><button class="btn" id="eOk">Домой →</button></div></div>`);$('eOk').onclick=()=>{D.msg='';dHome();};});}
+/* роль в игре */
+const _pTitle9=pTitle;pTitle=function(){return pRole()==='lab'?'Лаборант':_pTitle9();};
+const _pSync9=pSync;pSync=function(){_pSync9();if(pRole()==='lab')STAGES.poly='Лаборатория';};
+const _pApply9=pApplyRole;pApplyRole=function(){_pApply9();if(D.prof.role==='lab')D.msg=`Добро пожаловать, ${D.prof.fn}! Ваше место — лаборатория 1-го этажа. Оклад 💰${NS_PAY} за смену.`;};
+const _workBtn9=workBtn;workBtn=function(){if(D.stage==='poly'&&pRole()==='lab')return btn('dGo','🔬 Смена в лаборатории',`5 препаратов: соскобы на грибы и клеща, мазки по Граму. Оклад 💰${NS_PAY} + премия, выплата по пятницам.`);return _workBtn9();};
+const _startShift9=startShift;startShift=function(kind){if(D.stage==='poly'&&pRole()==='lab'&&kind!=='clinic')return labStart(kind);return _startShift9(kind);};
+const _dGoal9=dGoal;dGoal=function(){if(D.stage==='poly'&&pRole()==='lab'){const n=D.stats.lab||0;return dBar('🎯 Опыт в лаборатории (смен)',Math.min(100,n*5),'#7ccf8e',n+' смен');}return _dGoal9();};
+/* микроскоп в центре — тренировка для всех (опыт раз в день) */
+const _wObjAct9=wObjAct;wObjAct=function(ch,x,y){if(ch==='M'&&(WS.id==='c1'||WS.id==='c2'))return {l:'Микроскоп: посмотреть препарат',f:()=>{wHide();const paid=D.labDay===D.day;
+  LB={ks:[pick(SLIDE_ORD)],i:0,ok:0,work:false,title:'Микроскоп'};labQ(()=>{if(LB.ok&&!paid){D.xp+=5;D.labDay=D.day;dSave();toast('+5 опыта','good',1200);}LB=null;wEnter();});}};return _wObjAct9(ch,x,y);};
+/* ----- режим мира по умолчанию; из режима карточек — кнопка возврата ----- */
+if(!D.wv10){D.wv10=1;D.wOff=false;dSave();}
+const _dShow9=dShow;dShow=function(h){_dShow9(h);if(wOn()||$('wOnB'))return;const anchor=$('sNext')||$('dAch');if(!anchor)return;const card=document.querySelector('#ov .card');if(!card)return;
+  card.insertAdjacentHTML('afterbegin','<div class="row" style="margin-bottom:6px"><button class="btn" id="wOnB">🚶 Включить живой мир (ходить врачом)</button></div>');$('wOnB').onclick=()=>{D.wOff=false;dSave();SND.tick();dHome();};};
 
 
 </script>

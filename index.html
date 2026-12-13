@@ -1932,7 +1932,7 @@ function roomDraw(cv,now){const c=cv.getContext('2d');c.setTransform(2,0,0,2,0,0
 function rPerson(c,x,a,now,isDoc,sit){const L=isDoc?{tone:[226,180,148],cloth:'#ffffff',hair:'#2a1d16',f:false}:a.look;const base=126;
   const bob=a.moving?Math.abs(Math.sin(a.walk))*2:Math.sin(now/600+(isDoc?0:2))*.6;const sy=sit*14,y0=base-bob;
   const skin=`rgb(${L.tone[0]},${L.tone[1]},${L.tone[2]})`,skinD=`rgb(${L.tone[0]-30},${L.tone[1]-34},${L.tone[2]-30})`;
-  const k=L.kid?.82:1;c.save();c.translate(x,y0);c.scale(a.moving?(a.tx<a.x?-1:1):(a.face||1),1);c.scale(k,k);
+  const k=L.kid?.82:1;c.save();c.translate(x,y0);c.scale(a.dir!=null?a.dir:(a.moving?(a.tx<a.x?-1:1):(a.face||1)),1);c.scale(k,k);
   /* ноги */
   c.strokeStyle=isDoc?'#3b4b6b':'#3c3c4a';c.lineWidth=5;c.lineCap='round';
   if(sit>.5){c.beginPath();c.moveTo(-3,-22+sy*.2);c.lineTo(10,-16+sy*.2);c.lineTo(10,0);c.moveTo(3,-22+sy*.2);c.lineTo(15,-16+sy*.2);c.lineTo(15,0);c.stroke();}
@@ -2369,6 +2369,222 @@ const _mD=menu;menu=function(){if(D.moon&&D.phase!=='evening'){/* ушли в м
   [...card.querySelectorAll('.pbtn')].forEach((b,i)=>b.style.animationDelay=(120+i*70)+'ms');
   $('mDoc').onclick=()=>{audioInit();D.moon=false;dHome();};
   if($('mDR'))$('mDR').onclick=e=>{e.preventDefault();showOv(`<div class="card"><h2>Начать жизнь дерматолога заново?</h2><p>Дни, деньги, репутация и пациенты врача будут удалены. Карьера косметолога останется.</p><div class="row"><button class="btn alt" id="dN">Отмена</button><button class="btn red" id="dY">Сбросить</button></div></div>`);$('dN').onclick=()=>menu();$('dY').onclick=()=>{D=defD();ctInit();dSave();menu();};};};
+menu();
+
+/* ================= ЖИВОЙ МИР: изометрия, врач от 3-го лица ================= */
+const TW=64,TH=32;
+const WMAPS={
+ home:{name:'Дом',rows:["##########","#BB.KF.SS#","#........#","#...TT...#","#........#","#.ww.....#","#........D","##########"],
+  zones:[[1,1,8,6,'#e9d3b4','#dfc39f']],labels:[]},
+ clinic:{name:'Клиника',rows:["##################","#k..n.#K.S.N#L.Z.#","#k.T..#.....#..c.#","#..h..#.....#..c.#","#.....#.ff..#....#","#.....#.....#....#","####.#####.####.##","#g...............#","#................#","#.........RR.....E","#.qqqqqqqqq....g.#","##################"],
+  zones:[[1,1,5,5,'#dff3ee','#d2ebe5'],[7,1,11,5,'#f1e6d4','#e8dbc5'],[13,1,16,5,'#e2eefb','#d6e5f6'],[1,7,16,10,'#e7eeed','#dbe5e3'],[4,6,4,6,'#e7eeed','#dbe5e3'],[10,6,10,6,'#e7eeed','#dbe5e3'],[15,6,15,6,'#e7eeed','#dbe5e3']],
+  labels:[[3,4.6,'Кабинет дерматолога'],[9,4.9,'Ординаторская'],[14.6,4.8,'Процедурная'],[8,8,'Коридор · очередь']]}
+};
+const WOBJ={
+ home:{B:['Кровать',14,'#f4f6fb','#c9d3e6','#b5c0d6'],K:['Кухня: кофе',26,'#d9dee0','#aab4b8','#98a3a8'],F:['Холодильник',52,'#ffffff','#d6dde0','#c4ccd0'],S:['Книжная полка',46,'#a9784f','#8a5f3c','#76502f'],
+  T:['Стол с ноутбуком',18,'#b98b62','#94683f','#82592f'],w:['Диван',13,'#5fb3a7','#3f8f84','#357c72'],D:['Дверь',0]},
+ clinic:{k:['Кушетка',12,'#f6f8f8','#cdd8d6','#b9c6c4'],n:['Раковина',22,'#ffffff','#cfd8da','#bcc6c9'],T:['Рабочий стол',18,'#b98b62','#94683f','#82592f'],h:['Стул пациента',10,'#55707a','#435a62','#3a4f56'],
+  K:['Кофемашина',30,'#3b3b44','#2a2a31','#222228'],S:['Полка с литературой',46,'#a9784f','#8a5f3c','#76502f'],N:['Доска объявлений',40,'#d8b27a','#b48c55','#a07a45'],f:['Диван',13,'#7d9bd1','#5e7cb2','#536ea0'],
+  L:['Лампа',30,'#f0f0f0','#c7c7c7','#b0b0b0'],Z:['Аппаратура',34,'#c9d1d6','#9fa9b0','#8d979e'],c:['Процедурная кушетка',14,'#e9f3fb','#b8cfe0','#a5bfd2'],
+  q:['Стул в очереди',9,'#5b8def','#3f6fcc','#365fb2'],R:['Регистратура',22,'#4fb3a7','#2f8f84','#277a70'],g:['Цветок',8,'#8a5f3c','#6d4a2e','#5c3e26'],E:['Выход',0]}
+};
+const WS={on:false,map:null,grid:null,id:'',pl:null,npc:[],t:0,raf:0,keys:{},static:null,zoom:1,cx:0,cy:0,near:null,fade:0,shKey:'',tip:'',chat:6,dpr:1};
+function wOn(){return !D.wOff;}
+function iso(x,y){return [(x-y)*TW/2,(x+y)*TH/2];}
+function wTile(x,y){const g=WS.grid;return g&&g[y]&&g[y][x]||'#';}
+function wFree(x,y){return wTile(x,y)==='.'&&!WS.npc.some(n=>n.block&&Math.round(n.fx)===x&&Math.round(n.fy)===y);}
+function wFind(ch){const r=[];WS.grid.forEach((row,y)=>[...row].forEach((c,x)=>{if(c===ch)r.push([x,y]);}));return r;}
+function wPath(sx,sy,tx,ty,allowEnd){const key=(x,y)=>y*64+x,prev=new Map(),q=[[sx,sy]];prev.set(key(sx,sy),null);
+  while(q.length){const [x,y]=q.shift();if(x===tx&&y===ty)break;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy,k=key(nx,ny);if(prev.has(k))continue;
+    if(!(nx===tx&&ny===ty&&allowEnd)&&wTile(nx,ny)!=='.')continue;prev.set(k,[x,y]);q.push([nx,ny]);}}
+  if(!prev.has(key(tx,ty)))return null;const path=[];let c=[tx,ty];while(c&&!(c[0]===sx&&c[1]===sy)){path.unshift(c);c=prev.get(key(c[0],c[1]));}return path;}
+function wAdj(x,y){let best=null,bd=1e9;for(const [dx,dy] of [[0,1],[1,0],[-1,0],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){const nx=x+dx,ny=y+dy;if(wTile(nx,ny)!=='.')continue;const p=wPath(Math.round(WS.pl.fx),Math.round(WS.pl.fy),nx,ny);if(p&&p.length<bd){bd=p.length;best=[nx,ny,p];}}return best;}
+/* ---------- подготовка ---------- */
+function wSetup(){if($('wld'))return;const st=$('stage');const cv=document.createElement('canvas');cv.id='wld';cv.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:1;display:none;touch-action:none';st.insertBefore(cv,st.firstChild);
+  const hud=document.createElement('div');hud.id='whud';hud.style.cssText='position:absolute;inset:0;z-index:4;pointer-events:none;display:none;font-size:13px';st.insertBefore(hud,$('toast'));
+  let down=null;cv.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY,performance.now()];});
+  cv.addEventListener('pointerup',e=>{if(!down)return;const d=Math.hypot(e.clientX-down[0],e.clientY-down[1]);down=null;if(d<14)wTap(e);});
+  addEventListener('keydown',e=>{if(!WS.on)return;const k=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','ц','ф','ы','в'].includes(k)){WS.keys[k]=1;e.preventDefault();}
+    if(k==='e'||k===' '||k==='enter'||k==='у'){e.preventDefault();wAct();}});
+  addEventListener('keyup',e=>{delete WS.keys[e.key.toLowerCase()];});addEventListener('resize',()=>{if(WS.on)wResize();});}
+function wResize(){const cv=$('wld'),r=cv.getBoundingClientRect();WS.dpr=Math.min(1.5,devicePixelRatio||1);cv.width=Math.max(1,r.width*WS.dpr|0);cv.height=Math.max(1,r.height*WS.dpr|0);WS.zoom=Math.max(.75,Math.min(1.35,r.width/(TW*7.2)));}
+function wLoad(id){const m=WMAPS[id];WS.id=id;WS.map=m;WS.grid=m.rows.map(r=>[...r]);WS.static=wBake(id);WS.fade=1;WS.objs=[];WS.grid.forEach((r,y)=>r.forEach((ch,x)=>{if(ch!=='.'&&ch!=='#'||(ch==='#'&&x>0&&y>0))WS.objs.push({k:x+y+(ch==='#'?.2:0),ch,x,y});}));WS.objs.sort((a,b)=>a.k-b.k);}
+function wShow(){wSetup();hideOv();WS.on=true;$('wld').style.display='block';$('whud').style.display='block';for(const id of ['step','bar'])if($(id))$(id).style.display='none';dTop();$('ptitle').textContent=`${WD[wd()]} · день ${D.day}`;wResize();wHud();if(!WS.raf){let last=performance.now();const f=now=>{if(!WS.on){WS.raf=0;return;}const dt=Math.min(.05,(now-last)/1000);last=now;wStep(dt,now);wDraw(now);WS.raf=requestAnimationFrame(f);};WS.raf=requestAnimationFrame(f);}}
+function wHide(){if(!WS.on)return;WS.on=false;WS.keys={};if($('wld'))$('wld').style.display='none';if($('whud'))$('whud').style.display='none';for(const id of ['step','bar'])if($(id))$(id).style.display='';}
+/* ---------- статичный слой: пол, задние стены, подписи ---------- */
+function wBake(id){const m=WMAPS[id],rows=m.rows,H=rows.length,Wd=rows[0].length;const [minx]=iso(0,H),[maxx]=iso(Wd,0),[,maxy]=iso(Wd,H);
+  const pad=80,cw=maxx-minx+pad*2,ch=maxy+pad*2;const oc=document.createElement('canvas');oc.width=cw;oc.height=ch;const c=oc.getContext('2d');const ox=-minx+pad,oy=pad;
+  const zone=(x,y)=>m.zones.find(z=>x>=z[0]&&x<=z[2]&&y>=z[1]&&y<=z[3]);
+  for(let y=0;y<H;y++)for(let x=0;x<Wd;x++){const ch0=rows[y][x];if(ch0==='#')continue;const z=zone(x,y);const col=z?((x+y)%2?z[4]:z[5]):'#e7eeed';
+    const p=[iso(x,y),iso(x+1,y),iso(x+1,y+1),iso(x,y+1)];c.fillStyle=col;c.beginPath();p.forEach(([a,b],i)=>i?c.lineTo(a+ox,b+oy):c.moveTo(a+ox,b+oy));c.closePath();c.fill();c.strokeStyle='rgba(0,0,0,.04)';c.stroke();}
+  /* задние стены: верхний ряд и левая колонка */
+  const wallH=58;for(let x=0;x<Wd;x++){const [a,b]=iso(x,1),[a2,b2]=iso(x+1,1);c.fillStyle=x%2?'#cfe5e0':'#c8dfda';c.beginPath();c.moveTo(a+ox,b+oy);c.lineTo(a2+ox,b2+oy);c.lineTo(a2+ox,b2+oy-wallH);c.lineTo(a+ox,b+oy-wallH);c.closePath();c.fill();}
+  for(let y=0;y<H;y++){const [a,b]=iso(1,y),[a2,b2]=iso(1,y+1);c.fillStyle=y%2?'#b6d3cd':'#afcdc6';c.beginPath();c.moveTo(a+ox,b+oy);c.lineTo(a2+ox,b2+oy);c.lineTo(a2+ox,b2+oy-wallH);c.lineTo(a+ox,b+oy-wallH);c.closePath();c.fill();}
+  /* окна на задней стене */
+  for(let x=2;x<Wd-1;x+=4){const [a,b]=iso(x+.3,1),[a2,b2]=iso(x+1.2,1);c.fillStyle='#bfe3f7';c.beginPath();c.moveTo(a+ox,b+oy-18);c.lineTo(a2+ox,b2+oy-18);c.lineTo(a2+ox,b2+oy-44);c.lineTo(a+ox,b+oy-44);c.closePath();c.fill();c.strokeStyle='#fff';c.lineWidth=2;c.stroke();}
+  if(id==='clinic'){const [a,b]=iso(4.2,1);c.fillStyle='#fff';c.fillRect(a+ox-2,b+oy-50,22,24);c.fillStyle='#d0504a';c.fillRect(a+ox+7,b+oy-46,4,16);c.fillRect(a+ox+1,b+oy-40,16,4);}
+  c.font='bold 10px sans-serif';c.textAlign='center';for(const [x,y,t] of m.labels){const [a,b]=iso(x,y);c.fillStyle='rgba(31,79,75,.45)';c.fillText(t,a+ox,b+oy);}
+  return {cv:oc,ox,oy};}
+/* ---------- объекты-коробки ---------- */
+function wBox(c,x,y,h,top,l,r,inset){inset=inset==null?.12:inset;const p=[iso(x+inset,y+inset),iso(x+1-inset,y+inset),iso(x+1-inset,y+1-inset),iso(x+inset,y+1-inset)];
+  c.fillStyle=l;c.beginPath();c.moveTo(p[3][0],p[3][1]);c.lineTo(p[2][0],p[2][1]);c.lineTo(p[2][0],p[2][1]-h);c.lineTo(p[3][0],p[3][1]-h);c.closePath();c.fill();
+  c.fillStyle=r;c.beginPath();c.moveTo(p[2][0],p[2][1]);c.lineTo(p[1][0],p[1][1]);c.lineTo(p[1][0],p[1][1]-h);c.lineTo(p[2][0],p[2][1]-h);c.closePath();c.fill();
+  c.fillStyle=top;c.beginPath();p.forEach(([a,b],i)=>i?c.lineTo(a,b-h):c.moveTo(a,b-h));c.closePath();c.fill();return p;}
+function wDrawObj(c,ch,x,y,now){const o=WOBJ[WS.id][ch];if(!o)return;
+  if(ch==='#'){return;}
+  if(ch==='D'||ch==='E'){const [a,b]=iso(x+.5,y+.5);c.fillStyle='#7fa7a0';c.fillRect(a-14,b-62,28,58);c.fillStyle='#c98f5a';c.fillRect(a-11,b-58,22,54);c.fillStyle='#ffd27a';c.beginPath();c.arc(a+6,b-30,2.4,0,7);c.fill();
+    if(ch==='E'){c.fillStyle='#1f8f85';c.font='bold 9px sans-serif';c.textAlign='center';c.fillText('ВЫХОД',a,b-66);}return;}
+  const [,h,t,l,r]=o;const p=wBox(c,x,y,h,t,l,r,ch==='q'||ch==='h'?.22:ch==='g'?.3:.08);const [cxp,cyp]=iso(x+.5,y+.5);
+  if(ch==='T'){if(WS.id==='clinic'||x===4){c.fillStyle='#2d3a40';c.fillRect(cxp-9,cyp-h-22,18,13);c.fillStyle='#7fd1c6';c.fillRect(cxp-7,cyp-h-20,14,9);c.fillStyle='#2d3a40';c.fillRect(cxp-2,cyp-h-9,4,4);}}
+  if(ch==='B'){c.fillStyle='#8fb3e8';c.beginPath();c.moveTo(p[0][0],p[0][1]-h-1);c.lineTo(p[1][0],p[1][1]-h-1);c.lineTo((p[1][0]+p[2][0])/2,(p[1][1]+p[2][1])/2-h-1);c.lineTo((p[0][0]+p[3][0])/2,(p[0][1]+p[3][1])/2-h-1);c.closePath();c.fill();}
+  if(ch==='S'){for(let i=1;i<4;i++){c.strokeStyle='rgba(60,35,20,.5)';c.beginPath();c.moveTo(p[3][0],p[3][1]-i*12);c.lineTo(p[2][0],p[2][1]-i*12);c.lineTo(p[1][0],p[1][1]-i*12);c.stroke();}
+    const cols=['#d0504a','#5b8def','#f0b429','#7ccf8e'];for(let i=0;i<6;i++){c.fillStyle=cols[i%4];const tt=i/6;c.fillRect(p[3][0]+(p[2][0]-p[3][0])*tt+2,p[3][1]+(p[2][1]-p[3][1])*tt-22,3,9);}}
+  if(ch==='K'){c.fillStyle=WS.id==='home'?'#d0504a':'#eaeaea';c.beginPath();c.arc(cxp,cyp-h-6,5,0,7);c.fill();if(Math.sin(now/500+x)>0){c.strokeStyle='rgba(255,255,255,.7)';c.beginPath();c.moveTo(cxp,cyp-h-12);c.quadraticCurveTo(cxp+4,cyp-h-18,cxp,cyp-h-24);c.stroke();}}
+  if(ch==='N'){c.fillStyle='#fff';c.fillRect(cxp-8,cyp-h+4,7,8);c.fillStyle='#ffe58a';c.fillRect(cxp+2,cyp-h+8,6,7);}
+  if(ch==='g'){c.fillStyle='#4f9e5a';for(let i=0;i<5;i++){c.beginPath();c.ellipse(cxp+Math.cos(i*1.3)*6,cyp-h-10-Math.sin(i*2)*4,6,10,i,0,7);c.fill();}}
+  if(ch==='L'){c.fillStyle='#ffe9a8';c.beginPath();c.arc(cxp,cyp-h-4,7,0,7);c.fill();}
+  if(ch==='Z'){c.fillStyle='#1f8f85';c.fillRect(cxp-6,cyp-h-10,12,8);}
+  if(ch==='R'&&x===10){c.fillStyle='#fff';c.font='bold 8px sans-serif';c.textAlign='center';c.fillText('РЕГИСТРАТУРА',cxp+16,cyp-h-6);}}
+/* ---------- персонажи ---------- */
+function wMk(o){return Object.assign({fx:0,fy:0,path:[],sp:3.4,emo:'calm',sit:0,walk:0,dir:1,moving:false,bub:null},o);}
+function wSay(n,t,ms){n.bub={t,until:WS.t+(ms||3.5)};}
+function wGo(n,tx,ty,allowEnd,cb){const p=wPath(Math.round(n.fx),Math.round(n.fy),tx,ty,allowEnd);if(!p)return false;n.path=p;n.cb=cb||null;n.sit=0;return true;}
+function wStepActor(n,dt){if(n.path.length){const [tx,ty]=n.path[0];const dx=tx-n.fx,dy=ty-n.fy,d=Math.hypot(dx,dy),s=n.sp*dt;
+    const sx=(dx-dy);if(Math.abs(sx)>.01)n.dir=sx>0?1:-1;
+    if(d<=s){n.fx=tx;n.fy=ty;n.path.shift();if(!n.path.length&&n.cb){const f=n.cb;n.cb=null;f();}}else{n.fx+=dx/d*s;n.fy+=dy/d*s;}n.moving=true;n.walk+=dt*10;}else n.moving=false;}
+function wPerson(c,n,now){const [a,b]=iso(n.fx+.5,n.fy+.5);c.save();c.translate(a,b);c.scale(.62,.62);c.translate(0,-126+(n.sit?10:0));
+  rPerson(c,0,n,now,n.role==='pl',n.sit||0);c.restore();
+  if(n.role==='pl'){c.fillStyle='rgba(31,143,133,.9)';c.beginPath();c.moveTo(a-5,b-64);c.lineTo(a+5,b-64);c.lineTo(a,b-58);c.closePath();c.fill();}}
+function wBub(c,n){if(!n.bub||n.bub.until<WS.t)return;const [a,b]=iso(n.fx+.5,n.fy+.5);c.save();c.font='11px sans-serif';const words=n.bub.t.split(' ');const lines=[];let cur='';
+  for(const w of words){const nx=cur?cur+' '+w:w;if(c.measureText(nx).width>150&&cur){lines.push(cur);cur=w;}else cur=nx;}if(cur)lines.push(cur);const L=lines.slice(0,3);
+  const w=Math.max(...L.map(l=>c.measureText(l).width))+12,h=L.length*13+8,x=a-w/2,y=b-(n.sit?68:80)-h;c.fillStyle=n.role==='pl'?'#e7f7f4':'#fff';c.strokeStyle=n.role==='pl'?'#1f8f85':'#c06666';c.lineWidth=1.2;
+  c.beginPath();c.roundRect(x,y,w,h,7);c.fill();c.stroke();c.beginPath();c.moveTo(a-4,y+h);c.lineTo(a,y+h+6);c.lineTo(a+4,y+h);c.fill();c.fillStyle='#1d2b2a';L.forEach((l,i)=>c.fillText(l,x+6,y+15+i*13));c.restore();}
+/* ---------- цикл ---------- */
+function wStep(dt,now){WS.t+=dt;const pl=WS.pl;if(!pl)return;
+  if(!pl.path.length){const k=WS.keys;let dx=0,dy=0;if(k.w||k.arrowup||k['ц'])dy=-1;else if(k.s||k.arrowdown||k['ы'])dy=1;else if(k.a||k.arrowleft||k['ф'])dx=-1;else if(k.d||k.arrowright||k['в'])dx=1;
+    if(dx||dy){const nx=Math.round(pl.fx)+dx,ny=Math.round(pl.fy)+dy;if(wFree(nx,ny)){pl.path=[[nx,ny]];pl.cb=null;}else{pl.dir=(dx-dy)>0?1:-1;}}}
+  for(const n of [pl,...WS.npc])wStepActor(n,dt);
+  WS.npc=WS.npc.filter(n=>!n.gone);
+  /* болтовня в очереди */
+  WS.chat-=dt;if(WS.chat<=0){WS.chat=7+Math.random()*7;const wait=WS.npc.filter(n=>n.role==='pat'&&n.sit&&!n.bub);if(wait.length){const n=pick(wait);n.waitT=(n.waitT||0)+1;
+    if(n.waitT>2)n.emo='angry';wSay(n,pick(n.waitT>2?['Сколько можно ждать?!','Я тут уже целую вечность…','Доктор, ну когда же?']:['Долго ещё?','Говорят, доктор хороший.','Я по записи!','Ох, чешется…','Скорее бы…','Мама сказала сходить к врачу.']),3.2);}}
+  for(const n of WS.npc)if(n.wander&&!n.path.length&&Math.random()<dt*.25){const fr=[];WS.grid.forEach((r,y)=>r.forEach((ch,x)=>{if(ch==='.'&&y>=n.wander[1]&&y<=n.wander[3]&&x>=n.wander[0]&&x<=n.wander[2])fr.push([x,y]);}));if(fr.length){const t=pick(fr);wGo(n,t[0],t[1]);}}
+  /* что рядом */
+  const px=Math.round(pl.fx),py=Math.round(pl.fy);let near=null;
+  if(!pl.path.length){for(const n of WS.npc)if(n.act&&Math.max(Math.abs(Math.round(n.fx)-px),Math.abs(Math.round(n.fy)-py))<=1){near={npc:n,label:n.act.l};break;}
+    if(!near)for(let dy=-1;dy<=1&&!near;dy++)for(let dx=-1;dx<=1&&!near;dx++){const ch=wTile(px+dx,py+dy),o=WOBJ[WS.id][ch];if(o&&ch!=='#'){const a=wObjAct(ch,px+dx,py+dy);if(a)near={ch,x:px+dx,y:py+dy,label:a.l,a};}}}
+  if((near&&near.label)!==(WS.near&&WS.near.label)){WS.near=near;wHudAct();}else WS.near=near;
+  if(WS.fade>0)WS.fade=Math.max(0,WS.fade-dt*2.5);}
+function wDraw(now){const cv=$('wld'),c=cv.getContext('2d'),Z=WS.zoom*WS.dpr;const pl=WS.pl;if(!pl||!WS.static)return;
+  const [px,py]=iso(pl.fx+.5,pl.fy+.5);WS.cx+=(px-WS.cx)*.2;WS.cy+=(py-30-WS.cy)*.2;
+  c.setTransform(1,0,0,1,0,0);c.fillStyle=WS.id==='home'?'#2b2420':'#16302f';c.fillRect(0,0,cv.width,cv.height);
+  c.setTransform(Z,0,0,Z,cv.width/2-WS.cx*Z,cv.height/2-WS.cy*Z);
+  c.drawImage(WS.static.cv,-WS.static.ox,-WS.static.oy);
+  const act=[pl,...WS.npc].sort((a,b)=>(a.fx+a.fy)-(b.fx+b.fy));let ai=0;
+  for(const o of WS.objs){while(ai<act.length&&act[ai].fx+act[ai].fy+.6<o.k)wPerson(c,act[ai++],now);o.ch==='#'?wLowWall(c,o.x,o.y):wDrawObj(c,o.ch,o.x,o.y,now);}
+  while(ai<act.length)wPerson(c,act[ai++],now);
+  if(WS.near&&WS.near.ch){const [a,b]=iso(WS.near.x+.5,WS.near.y+.5);c.fillStyle='rgba(255,210,90,.95)';c.beginPath();c.arc(a,b-70+Math.sin(now/200)*3,5,0,7);c.fill();}
+  for(const n of act)wBub(c,n);
+  c.setTransform(1,0,0,1,0,0);
+  if(D.phase==='evening'&&WS.id==='home'){c.fillStyle='rgba(20,25,70,.28)';c.fillRect(0,0,cv.width,cv.height);}
+  if(WS.fade>0){c.fillStyle=`rgba(10,20,20,${WS.fade})`;c.fillRect(0,0,cv.width,cv.height);}}
+function wLowWall(c,x,y){const g=WS.grid;const back=(y===0||x===0);if(back)return;wBox(c,x,y,y===g.length-1||x===g[0].length-1?8:16,'#9fc2bb','#86aba4','#7a9f98',0);}
+/* ---------- ввод ---------- */
+function wTap(e){if(!WS.pl)return;const cv=$('wld'),r=cv.getBoundingClientRect(),Z=WS.zoom;const sx=(e.clientX-r.left-r.width/2)/Z+WS.cx,sy=(e.clientY-r.top-r.height/2)/Z+WS.cy;
+  /* по персонажу */
+  for(const n of WS.npc){const [a,b]=iso(n.fx+.5,n.fy+.5);if(n.act&&Math.abs(sx-a)<18&&sy<b+4&&sy>b-70){wGoTo(Math.round(n.fx),Math.round(n.fy),()=>n.act.f());return;}}
+  const gx=Math.floor((sx/(TW/2)+sy/(TH/2))/2),gy=Math.floor((sy/(TH/2)-sx/(TW/2))/2);
+  /* высокие предметы: пробуем и клетку выше */
+  for(const [x,y] of [[gx,gy],[gx+1,gy+1],[gx,gy+1],[gx+1,gy]]){const ch=wTile(x,y);if(ch!=='.'&&ch!=='#'){const a=wObjAct(ch,x,y);if(a){wGoTo(x,y,()=>a.f());return;}}}
+  if(wTile(gx,gy)==='.'){const p=wPath(Math.round(WS.pl.fx),Math.round(WS.pl.fy),gx,gy);if(p){WS.pl.path=p;WS.pl.cb=null;}}}
+function wGoTo(x,y,cb){const pl=WS.pl;if(Math.max(Math.abs(Math.round(pl.fx)-x),Math.abs(Math.round(pl.fy)-y))<=1&&!(Math.round(pl.fx)===x&&Math.round(pl.fy)===y)){cb();return;}
+  const a=wAdj(x,y);if(!a){toast('Сюда не пройти','',1000);return;}pl.path=a[2];pl.cb=()=>{const [dx]=iso(x-a[0],y-a[1]);pl.dir=dx>=0?1:-1;cb();};}
+function wAct(){const n=WS.near;if(!n)return;audioInit();SND.tick();if(n.npc)n.npc.act.f();else n.a.f();}
+/* ---------- HUD ---------- */
+function wHud(){const h=$('whud');dClamp();const ph=D.phase==='shift'?'смена':D.phase==='evening'?'вечер':'утро';
+  const bar=(v,col)=>`<span style="display:inline-block;width:46px;height:7px;background:rgba(255,255,255,.25);border-radius:4px;vertical-align:middle;overflow:hidden"><span style="display:block;height:100%;width:${v}%;background:${col}"></span></span>`;
+  h.innerHTML=`<div style="position:absolute;left:8px;right:8px;top:8px;display:flex;gap:6px;align-items:flex-start;pointer-events:none">
+   <div style="flex:1;background:rgba(14,36,34,.72);color:#fff;border-radius:12px;padding:7px 9px;line-height:1.5">
+    <div><b>${WD[wd()]}, ${ph}</b> · ${STAGES[D.stage]}</div>
+    <div>⚡ ${bar(D.energy,D.energy<25?'#ff7b72':'#5fd3c4')} 🙂 ${bar(D.mood,D.mood<25?'#ff7b72':'#f0c24b')} 💰 <b>${D.money}</b></div>
+    ${D.stage==='res'&&D.ct&&!D.ct.done?`<div style="font-size:12px">🎓 Контракт: ${ctLeft()?'осталось '+ctLeft():'оплачен ✓'}${D.ct.debt?' · долг '+D.ct.debt:''}</div>`:''}
+    <div id="wTip" style="font-size:12px;opacity:.9">${wTipText()}</div></div>
+   <div style="display:flex;flex-direction:column;gap:6px;pointer-events:auto">
+    <button class="btn alt" id="wCard" style="min-height:40px;padding:6px 10px">📋 Дела</button><button class="btn alt" id="wMenu" style="min-height:40px;padding:6px 10px">☰</button></div></div>
+   <div style="position:absolute;left:0;right:0;bottom:12px;display:flex;justify-content:center;pointer-events:none"><button class="btn" id="wActB" style="pointer-events:auto;display:none;min-width:200px;box-shadow:0 6px 18px rgba(0,0,0,.35)"></button></div>`;
+  $('wCard').onclick=()=>{SND.tick();wCards();};$('wMenu').onclick=()=>{SND.tick();menu();};$('wActB').onclick=wAct;wHudAct();}
+function wHudAct(){const b=$('wActB');if(!b)return;const n=WS.near;if(n&&n.label){b.style.display='';b.textContent='✋ '+n.label;}else b.style.display='none';}
+function wTipText(){if(WS.id==='home'&&D.phase!=='evening'){if(D.stage==='res'&&D.day>=29&&D.xp>=600&&D.day>=D.examAt&&ctOwe()<=0)return '🎓 Доступна аттестация: откройте «📋 Дела».';if(D.stage==='poly'&&D.money+D.savings>=ECON.clinicNeed&&D.rep>=65)return '🏥 Можно открыть свою клинику: «📋 Дела».';}
+  if(WS.id==='home'){if(D.phase==='evening')return 'Вечер. Кровать — сон и планы на вечер, ноутбук — дела, дверь — к друзьям.';
+   return isWork()?'Идите к двери — пора на работу. Тапните по клетке, чтобы идти.':'Выходной. Дверь — дежурство или к родителям; кровать — отдых.';}
+  const sh=D.shift;if(!sh)return '';const p=sh.list[sh.i];return p?`Пациент: ${p.name} (${p.type==='fu'?'контроль':'первичный'}). Подойдите к столу в кабинете и пригласите.`:'';}
+function wCards(){wHide();if(D.phase==='shift'&&D.shift)dShiftHubCard();else dHomeCard();wAddBack();}
+function wAddBack(){const card=document.querySelector('#ov .card');if(!card||!wOn())return;card.insertAdjacentHTML('afterbegin','<div class="row" style="margin-bottom:6px"><button class="btn" id="wBack">🚶 Вернуться в мир</button></div>');$('wBack').onclick=()=>{SND.tick();wEnter();};}
+/* ---------- действия предметов ---------- */
+function wObjAct(ch,x,y){const home=WS.id==='home',ev=D.phase==='evening';
+  if(home){
+   if(ch==='D')return {l:ev?'Выйти вечером…':'Выйти из дома',f:()=>{if(ev)return wCards();const forced=isWork()&&D.mood<=5,block=D.stage==='res'&&D.ct&&D.ct.block;
+     if(isWork()&&!forced&&!block&&!(D.stage==='res'&&D.day>=29&&D.xp>=600&&D.day>=D.examAt&&ctOwe()<=0)&&!(D.stage==='poly'&&D.money+D.savings>=ECON.clinicNeed&&D.rep>=65)){WS.fade=1;setTimeout(()=>startShift(D.stage==='clinic'?'clinic':'work'),250);}else wCards();}};
+   if(ch==='B')return {l:ev?'Кровать: вечер и сон':'Кровать',f:()=>{if(ev){wHide();dEvening();wAddBack();}else if(!isWork()){D.mood+=12;D.energy+=15;D.msg='';D.phase='evening';wSay(WS.pl,'Отличный выходной!',2.5);wHud();dSave();}else{wSay(WS.pl,D.energy<25||D.mood<20?'Может, взять больничный? (📋 Дела)':'Некогда спать — работа ждёт!',3);}}};
+   if(ch==='K')return {l:'Кофе (−'+ECON.coffee+')',f:()=>{if(D.coffee>=2){wSay(WS.pl,'Хватит кофе на сегодня.',2.5);return;}if(D.money<ECON.coffee){toast('Не хватает денег','bad',1200);return;}D.coffee++;D.money-=ECON.coffee;D.energy+=12;D.mood+=1;dSave();toast('☕ +12 энергии','good',1200);wSay(WS.pl,'Ммм, кофе…',2);wHud();}};
+   if(ch==='F')return {l:'Холодильник',f:()=>wSay(WS.pl,D.parents?'Мама приготовила плов!':D.money<50?'Пусто… надо экономить.':'Еда есть, жить можно.',2.6)};
+   if(ch==='S')return {l:'Справочник',f:()=>{wHide();dBook(null,wEnter);}};
+   if(ch==='T')return {l:'Ноутбук: деньги и дела',f:()=>{wHide();wLaptop();}};
+   if(ch==='w')return {l:'Диван',f:()=>{wSay(WS.pl,ev?'Посижу немного…':'Не время валяться.',2);}};
+   return null;}
+  if(ch==='T'||ch==='h')return {l:'Пригласить пациента',f:wInvite};
+  if(ch==='K')return {l:'Кофемашина',f:()=>{if(D.coffee>=2||D.money<ECON.coffee){wSay(WS.pl,D.coffee>=2?'Хватит кофе.':'Нет денег.',2);return;}D.coffee++;D.money-=ECON.coffee;D.energy+=12;dSave();toast('☕ +12 энергии','good',1200);wHud();}};
+  if(ch==='S')return {l:'Литература',f:()=>{wHide();dBook(null,wEnter);}};
+  if(ch==='N')return {l:'Доска объявлений',f:()=>{wHide();if(D.stage==='res'&&D.ct&&!D.ct.done)ctScreen(wEnter);else if(D.stage==='clinic')clScreen(wEnter);else achScreen(wEnter);}};
+  if(ch==='c'||ch==='Z'||ch==='L')return {l:'Процедурная',f:()=>{if(D.stage==='clinic'){wHide();clScreen(wEnter);}else wSay(WS.pl,'Процедурная: криотерапия, лазер. В своей клинике можно её оснастить.',3.2);}};
+  if(ch==='E')return {l:'Выход',f:()=>{if(D.shift)wSay(WS.pl,'Смена ещё не закончена.',2);else wEnter();}};
+  if(ch==='R')return {l:'Регистратура',f:()=>{const sh=D.shift;wSay(WS.pl,sh?`Осталось пациентов: ${sh.list.length-sh.i}.`:'Сегодня приёма нет.',2.4);}};
+  if(ch==='f')return {l:'Отдохнуть на диване',f:()=>{if(D.energy<100){D.energy+=3;D.mood+=1;dSave();wHud();}wSay(WS.pl,'Пять минут тишины…',2);}};
+  return null;}
+function wLaptop(){dShow(`<div class="card"><h2>💻 Ноутбук</h2>${dStats()}
+   ${btn('lFin','💰 Деньги и быт','Копилка, жильё, расходы.')}${D.stage==='res'&&D.ct&&!D.ct.done?btn('lCt','🎓 Контракт ординатуры','Оплата семестра, долг, кредит, грант.'):''}
+   ${D.stage==='clinic'?btn('lCl','🏗 Развитие клиники','Оборудование, персонал, косметология.'):''}${btn('lAch','🏆 Достижения','')}${btn('lBk','📖 Справочник','')}
+   <div class="row"><button class="btn" id="lB">🚶 Вернуться в мир</button></div></div>`);
+  $('lFin').onclick=()=>dFinance(wLaptop);if($('lCt'))$('lCt').onclick=()=>ctScreen(wLaptop);if($('lCl'))$('lCl').onclick=()=>clScreen(wLaptop);$('lAch').onclick=()=>achScreen(wLaptop);$('lBk').onclick=()=>dBook(null,wLaptop);$('lB').onclick=wEnter;}
+/* ---------- миры ---------- */
+function wEnter(){if(D.phase==='shift'&&D.shift)return wClinic();wHome();}
+function wHome(){const fromClinic=WS.id!=='home';wLoad('home');WS.npc=[];
+  const ev=D.phase==='evening';WS.pl=wMk({role:'pl',fx:ev?8:3,fy:ev?6:2,emo:D.energy<25?'tired':'calm',dir:-1});WS.cx=0;WS.cy=0;const [a,b]=iso(WS.pl.fx,WS.pl.fy);WS.cx=a;WS.cy=b;
+  if(D.parents){const mom={tone:[226,180,148],cloth:'#b07ad9',hair:'#6b4a2b',f:true,old:true};WS.npc.push(wMk({role:'mom',look:mom,fx:5,fy:2,emo:'happy',wander:[2,2,7,5],sp:1.2,act:{l:'Поговорить с мамой',f:()=>{wSay(WS.npc[0],pick(['Сынок, поешь! Плов горячий.','Не работай так много, береги себя.','Когда уже женишься?','Соседка спрашивала про мазь от прыщей…']),3.2);D.mood+=1;}}}));}
+  wShow();if(D.msg&&fromClinic===false){}if(D.msg){const m=D.msg.replace(/<[^>]+>/g,'');if(m)toast(m.length>140?m.slice(0,140)+'…':m,'',4200);D.msg='';dSave();}
+  wSay(WS.pl,ev?'Наконец-то дома.':isWork()?'Доброе утро! Пора на работу.':'Выходной!',2.5);}
+function wClinic(){const sh=D.shift;const key=D.day+':'+sh.kind;const fresh=WS.shKey!==key||WS.id!=='clinic';
+  if(fresh){wLoad('clinic');WS.shKey=key;WS.npc=[];WS.pl=wMk({role:'pl',fx:16,fy:9,dir:-1,emo:D.energy<25?'tired':'calm'});const [a,b]=iso(16,9);WS.cx=a;WS.cy=b;
+    WS.npc.push(wMk({role:'nurse',look:{tone:[226,180,148],cloth:'#7cc7e8',hair:'#2a1d16',f:true},fx:12,fy:8,wander:[2,7,16,9],sp:1.3,emo:'calm',act:{l:'Медсестра',f:()=>wSay(WS.npc.find(n=>n.role==='nurse'),pick(['Доктор, карты пациентов на столе.','Кофе в ординаторской свежий!','Очередь сегодня большая.','Не забудьте про контрольных.']),2.8)}}));}
+  /* пациент, которого только что приняли, уходит */
+  WS.npc.forEach(n=>{if(n.role==='pat'&&n.idx<sh.i&&!n.leaving){n.leaving=true;n.act=null;n.sit=0;n.block=false;n.emo=sh.scores[n.idx]>=85?'happy':sh.scores[n.idx]>=60?'calm':'sad';
+    wSay(n,sh.scores[n.idx]>=85?'Спасибо, доктор!':sh.scores[n.idx]>=60?'До свидания.':'Хм…',2.5);const e=wFind('E')[0];wGo(n,e[0]-1,e[1],false,()=>{n.gone=true;});}});
+  /* очередь */
+  const seats=wFind('q');sh.list.forEach((p,i)=>{if(i<sh.i)return;if(WS.npc.some(n=>n.role==='pat'&&n.idx===i))return;const t=DCASES[p.cid];const s=seats[(i-sh.i)%seats.length];
+    const n=wMk({role:'pat',idx:i,p,look:rPatLook(p,t),fx:16,fy:9,emo:p.type==='fu'?(p.good?'calm':'sad'):'worry',sp:2.8,block:false});
+    if(fresh){n.fx=s[0];n.fy=s[1]-1;}wGo(n,s[0],s[1],true,()=>{n.sit=1;n.dir=1;});n.seat=s;
+    n.act={l:'Поговорить: '+p.name,f:()=>{if(n.idx===sh.i)wInvite();else wSay(n,'Я за '+sh.list[sh.i].name+'. Жду своей очереди.',2.5);}};
+    WS.npc.push(n);});
+  wShow();if(fresh){wSay(WS.pl,sh.kind==='duty'?'Дежурство. Ну что ж…':'Доброе утро, коллеги!',2.4);}else wSay(WS.pl,sh.i<sh.list.length?'Следующий!':'Всё.',1.8);}
+let wInviting=false;
+function wInvite(){const sh=D.shift;if(!sh||wInviting)return;const p=sh.list[sh.i];const n=WS.npc.find(x=>x.role==='pat'&&x.idx===sh.i);if(!p)return;
+  const go=()=>{WS.pl.dir=1;wSay(WS.pl,`${p.name}, проходите!`,2);if(!n){wInviting=false;wHide();p.type==='fu'?fuVisit(p):apStart(p);return;}
+    n.sit=0;n.act=null;wSay(n,p.type==='fu'?'Иду, доктор! Я на контроль.':'Иду! '+(DCASES[p.cid].cc.split(/[.!?]/)[0])+'…',3);
+    const ok=wGo(n,3,3,true,()=>{n.sit=1;n.dir=-1;setTimeout(()=>{wInviting=false;if(!WS.on)return;wHide();p.type==='fu'?fuVisit(p):apStart(p);},650);});if(!ok){wInviting=false;wHide();p.type==='fu'?fuVisit(p):apStart(p);}};
+  wInviting=true;const px=Math.round(WS.pl.fx),py=Math.round(WS.pl.fy);if(px===3&&py===1){go();return;}
+  const path=wPath(px,py,3,1);if(!path){wInviting=false;go();return;}WS.pl.path=path;WS.pl.cb=go;}
+/* ---------- встраивание ---------- */
+const dHomeCard=dHome;
+dHome=function(){if(!wOn()||D.evt||D.moon||(D.phase==='shift'&&!D.shift))return dHomeCard();if(!D.ct)ctInit();if(D.phase==='shift')return dShiftHub();wEnter();};
+const dShiftHubCard=dShiftHub;
+dShiftHub=function(){if(!wOn())return dShiftHubCard();wInviting=false;wClinic();};
+const _showOvW=showOv;showOv=function(h){wHide();_showOvW(h);};
+const _dEvW=dEvent;dEvent=function(){_dEvW();};
+/* переключатель режима в классической карточке и в меню */
+const _menuW=menu;menu=function(){wHide();_menuW();const card=document.querySelector('#ov .card');if(!card||!$('mDoc'))return;
+  $('mDoc').insertAdjacentHTML('afterend',`<p class="small" style="margin:-2px 0 8px"><a href="#" id="mWT" style="color:#1f6f68">Режим врача: ${wOn()?'🚶 ходить по миру (3-е лицо)':'📋 только карточки'} — переключить</a></p>`);
+  $('mWT').onclick=e=>{e.preventDefault();D.wOff=!D.wOff;dSave();menu();};};
+
 menu();
 
 

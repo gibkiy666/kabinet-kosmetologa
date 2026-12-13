@@ -1929,7 +1929,7 @@ function roomDraw(cv,now){const c=cv.getContext('2d');c.setTransform(2,0,0,2,0,0
   for(const b of ROOM.bub){if(now<b.at)continue;const who=b.who==='doc'?ROOM.doc:p;if(!who)continue;rBubble(c,who.x,b.who==='doc'?(atDesk?36:30):(p&&p.sit>.5?42:30),b.txt,b.who==='doc',Math.min(1,(now-b.at)/180));}
   /* подпись */
   c.fillStyle='rgba(20,45,43,.55)';c.font='7px sans-serif';c.fillText(D.stage==='res'?'Кабинет наставника · ординатура':D.stage==='poly'?'Кабинет №12 · поликлиника':'Ваша клиника',6,RH-5);}
-function rPerson(c,x,a,now,isDoc,sit){const L=isDoc?{tone:[226,180,148],cloth:'#ffffff',hair:'#2a1d16',f:false}:a.look;const base=126;
+function rPerson(c,x,a,now,isDoc,sit){const L=isDoc?docLook():a.look;const base=126;
   const bob=a.moving?Math.abs(Math.sin(a.walk))*2:Math.sin(now/600+(isDoc?0:2))*.6;const sy=sit*14,y0=base-bob;
   const skin=`rgb(${L.tone[0]},${L.tone[1]},${L.tone[2]})`,skinD=`rgb(${L.tone[0]-30},${L.tone[1]-34},${L.tone[2]-30})`;
   const k=L.kid?.82:1;c.save();c.translate(x,y0);c.scale(a.dir!=null?a.dir:(a.moving?(a.tx<a.x?-1:1):(a.face||1)),1);c.scale(k,k);
@@ -1946,7 +1946,7 @@ function rPerson(c,x,a,now,isDoc,sit){const L=isDoc?{tone:[226,180,148],cloth:'#
   if(L.f&&!isDoc){c.fillStyle=L.cloth;c.beginPath();c.moveTo(-12,ty+22);c.lineTo(12,ty+22);c.lineTo(14,ty+36-sy*.3);c.lineTo(-14,ty+36-sy*.3);c.closePath();c.fill();}
   if(!isDoc&&L.spot==='body'){c.fillStyle=L.lc;c.beginPath();c.arc(3,ty+12,3,0,7);c.fill();}
   /* руки */
-  c.strokeStyle=isDoc?'#f4f7f7':L.cloth;c.lineWidth=5;const wave=a.emo==='happy'&&!a.moving?Math.sin(now/180)*.35:0;
+  c.strokeStyle=L.cloth;c.lineWidth=5;const wave=a.emo==='happy'&&!a.moving?Math.sin(now/180)*.35:0;
   c.beginPath();c.moveTo(-9,ty+5);c.lineTo(-13,ty+18);c.lineTo(-10,ty+28);c.stroke();
   let hx=12,hy=ty+28;if(isDoc&&a.tool){hx=18;hy=ty+8;}else if(wave){hx=14+Math.cos(wave)*4;hy=ty-4;}
   c.beginPath();c.moveTo(9,ty+5);c.lineTo(isDoc&&a.tool?16:13,isDoc&&a.tool?ty+12:ty+18);c.lineTo(hx,hy);c.stroke();
@@ -1959,7 +1959,7 @@ function rPerson(c,x,a,now,isDoc,sit){const L=isDoc?{tone:[226,180,148],cloth:'#
   const hy0=ty-13;c.fillStyle=skinD;c.fillRect(-3,ty-4,6,6);c.fillStyle=skin;c.beginPath();c.arc(0,hy0,12,0,7);c.fill();
   c.fillStyle=L.hair;c.beginPath();c.arc(0,hy0-3,12.4,Math.PI*1.02,Math.PI*1.98);c.fill();
   if(L.f){c.beginPath();c.ellipse(-10,hy0+4,4,10,0,0,7);c.ellipse(10,hy0+4,4,10,0,0,7);c.fill();}
-  if(isDoc){c.fillStyle='#fff';rRR(c,-11,hy0-16,22,7,3);c.fill();c.fillStyle='#d0504a';c.fillRect(-2,hy0-15,4,5);c.fillRect(-4,hy0-13,8,1.6);}
+  if(isDoc&&L.cap){c.fillStyle='#fff';rRR(c,-11,hy0-16,22,7,3);c.fill();c.fillStyle='#d0504a';c.fillRect(-2,hy0-15,4,5);c.fillRect(-4,hy0-13,8,1.6);}
   if(!isDoc&&L.spot==='head'){c.fillStyle=skin;c.beginPath();c.arc(-5,hy0-9,4,0,7);c.fill();}
   /* лицо и эмоции */
   const e=a.emo,blink=(now/1000+(isDoc?0:1.3))%3.6<.12;c.fillStyle='#222';
@@ -1988,6 +1988,9 @@ function rBubble(c,x,top,txt,isDoc,al){c.save();c.globalAlpha=al;c.font='8px san
   c.fillStyle=isDoc?'#e7f7f4':'#fff';c.strokeStyle=isDoc?'#1f8f85':'#c06666';c.lineWidth=1;rRR(c,bx,by,w,h,6);c.fill();c.stroke();
   c.beginPath();c.moveTo(Math.min(Math.max(x-4,bx+6),bx+w-12),by+h);c.lineTo(Math.min(Math.max(x,bx+8),bx+w-8),by+h+7);c.lineTo(Math.min(Math.max(x+5,bx+12),bx+w-4),by+h);c.closePath();c.fill();
   c.fillStyle='#1d2b2a';lines.forEach((l,i)=>c.fillText(l,bx+6,by+12+i*10));c.restore();}
+
+const AV_TONE=[[244,212,186],[226,180,148],[205,156,120],[170,120,90]],AV_HAIR=['#2a1d16','#4a2f1f','#8a5a2b','#d9b26a','#1b1b1b'],AV_COAT=['#ffffff','#cfe8f7','#c9efe4','#f7d6e4','#3b6ea8'];
+function docLook(){const v=(typeof D!=='undefined'&&D.av)||{};return {tone:AV_TONE[v.tone!=null?v.tone:1],cloth:AV_COAT[v.coat||0],hair:AV_HAIR[v.hair||0],f:!!v.f,cap:v.cap!==false};}
 
 /* ================= ЖИЗНЬ ВРАЧА ================= */
 const DKEY='kd_doc_v1',WD=['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'];
@@ -2068,7 +2071,7 @@ function night(e){const [id,,,h]=e;let log=[];
   if(id==='fun'){if(D.money<ECON.fun){toast('Не хватает денег на встречу','bad',1500);return;}D.money-=ECON.fun;D.mood+=15;}if(id==='side'){D.money+=ECON.side;D.mood-=6;}
   D.debt=clamp(D.debt+(7-h),0,12);if(h>=8)D.debt=Math.max(0,D.debt-2);
   D.energy=Math.min(100,D.energy+h*7-D.debt*3);if(D.debt>=4){D.mood-=4;log.push('Хронический недосып портит настроение.');}
-  const wasSun=wd()===6;D.day++;D.coffee=0;const food=D.parents?ECON.parentsFood:ECON.food;D.money-=food;log.push(`Еда −${food}.`);
+  const wasSun=wd()===6;D.day++;D.coffee=0;if(typeof wxNew==='function')wxNew(log);const food=D.parents?ECON.parentsFood:ECON.food;D.money-=food;log.push(`Еда −${food}.`);
   D.home-=D.parents?3:8;if(D.home<30){D.mood-=3;log.push('Дома беспорядок — раздражает.');}
   if(D.parents&&isWork())D.energy-=5;
   if(wasSun){if(!D.parents){const r=ECON.rent+D.rentUp;D.money-=r;log.push(`Аренда −${r}.`);}
@@ -2374,7 +2377,7 @@ menu();
 /* ================= ЖИВОЙ МИР: изометрия, врач от 3-го лица ================= */
 const TW=64,TH=32;
 const WMAPS={
- home:{name:'Дом',rows:["##########","#BB.KF.SS#","#........#","#...TT...#","#........#","#.ww.....#","#........D","##########"],
+ home:{name:'Дом',rows:["##########","#BB.KF.SS#","#........#","#...TT...#","#A.......#","#.ww.....#","#........D","##########"],
   zones:[[1,1,8,6,'#e9d3b4','#dfc39f']],labels:[]},
  clinic:{name:'Клиника',rows:["##################","#k..n.#K.S.N#L.Z.#","#k.T..#.....#..c.#","#..h..#.....#..c.#","#.....#.ff..#....#","#.....#.....#....#","####.#####.####.##","#g...............#","#................#","#.........RR.....E","#.qqqqqqqqq....g.#","##################"],
   zones:[[1,1,5,5,'#dff3ee','#d2ebe5'],[7,1,11,5,'#f1e6d4','#e8dbc5'],[13,1,16,5,'#e2eefb','#d6e5f6'],[1,7,16,10,'#e7eeed','#dbe5e3'],[4,6,4,6,'#e7eeed','#dbe5e3'],[10,6,10,6,'#e7eeed','#dbe5e3'],[15,6,15,6,'#e7eeed','#dbe5e3']],
@@ -2382,7 +2385,7 @@ const WMAPS={
 };
 const WOBJ={
  home:{B:['Кровать',14,'#f4f6fb','#c9d3e6','#b5c0d6'],K:['Кухня: кофе',26,'#d9dee0','#aab4b8','#98a3a8'],F:['Холодильник',52,'#ffffff','#d6dde0','#c4ccd0'],S:['Книжная полка',46,'#a9784f','#8a5f3c','#76502f'],
-  T:['Стол с ноутбуком',18,'#b98b62','#94683f','#82592f'],w:['Диван',13,'#5fb3a7','#3f8f84','#357c72'],D:['Дверь',0]},
+  T:['Стол с ноутбуком',18,'#b98b62','#94683f','#82592f'],w:['Диван',13,'#5fb3a7','#3f8f84','#357c72'],A:['Шкаф',54,'#c79a6c','#a47a50','#8f6942'],D:['Дверь',0]},
  clinic:{k:['Кушетка',12,'#f6f8f8','#cdd8d6','#b9c6c4'],n:['Раковина',22,'#ffffff','#cfd8da','#bcc6c9'],T:['Рабочий стол',18,'#b98b62','#94683f','#82592f'],h:['Стул пациента',10,'#55707a','#435a62','#3a4f56'],
   K:['Кофемашина',30,'#3b3b44','#2a2a31','#222228'],S:['Полка с литературой',46,'#a9784f','#8a5f3c','#76502f'],N:['Доска объявлений',40,'#d8b27a','#b48c55','#a07a45'],f:['Диван',13,'#7d9bd1','#5e7cb2','#536ea0'],
   L:['Лампа',30,'#f0f0f0','#c7c7c7','#b0b0b0'],Z:['Аппаратура',34,'#c9d1d6','#9fa9b0','#8d979e'],c:['Процедурная кушетка',14,'#e9f3fb','#b8cfe0','#a5bfd2'],
@@ -2421,7 +2424,7 @@ function wBake(id){const m=WMAPS[id],rows=m.rows,H=rows.length,Wd=rows[0].length
   const wallH=58;for(let x=0;x<Wd;x++){const [a,b]=iso(x,1),[a2,b2]=iso(x+1,1);c.fillStyle=x%2?'#cfe5e0':'#c8dfda';c.beginPath();c.moveTo(a+ox,b+oy);c.lineTo(a2+ox,b2+oy);c.lineTo(a2+ox,b2+oy-wallH);c.lineTo(a+ox,b+oy-wallH);c.closePath();c.fill();}
   for(let y=0;y<H;y++){const [a,b]=iso(1,y),[a2,b2]=iso(1,y+1);c.fillStyle=y%2?'#b6d3cd':'#afcdc6';c.beginPath();c.moveTo(a+ox,b+oy);c.lineTo(a2+ox,b2+oy);c.lineTo(a2+ox,b2+oy-wallH);c.lineTo(a+ox,b+oy-wallH);c.closePath();c.fill();}
   /* окна на задней стене */
-  for(let x=2;x<Wd-1;x+=4){const [a,b]=iso(x+.3,1),[a2,b2]=iso(x+1.2,1);c.fillStyle='#bfe3f7';c.beginPath();c.moveTo(a+ox,b+oy-18);c.lineTo(a2+ox,b2+oy-18);c.lineTo(a2+ox,b2+oy-44);c.lineTo(a+ox,b+oy-44);c.closePath();c.fill();c.strokeStyle='#fff';c.lineWidth=2;c.stroke();}
+  for(let x=2;x<Wd-1;x+=4){const [a,b]=iso(x+.3,1),[a2,b2]=iso(x+1.2,1);c.fillStyle=wxWin(id);c.beginPath();c.moveTo(a+ox,b+oy-18);c.lineTo(a2+ox,b2+oy-18);c.lineTo(a2+ox,b2+oy-44);c.lineTo(a+ox,b+oy-44);c.closePath();c.fill();wxDecor(c,a+ox,b+oy,a2+ox,b2+oy);c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.moveTo(a+ox,b+oy-18);c.lineTo(a2+ox,b2+oy-18);c.lineTo(a2+ox,b2+oy-44);c.lineTo(a+ox,b+oy-44);c.closePath();c.stroke();}
   if(id==='clinic'){const [a,b]=iso(4.2,1);c.fillStyle='#fff';c.fillRect(a+ox-2,b+oy-50,22,24);c.fillStyle='#d0504a';c.fillRect(a+ox+7,b+oy-46,4,16);c.fillRect(a+ox+1,b+oy-40,16,4);}
   c.font='bold 10px sans-serif';c.textAlign='center';for(const [x,y,t] of m.labels){const [a,b]=iso(x,y);c.fillStyle='rgba(31,79,75,.45)';c.fillText(t,a+ox,b+oy);}
   return {cv:oc,ox,oy};}
@@ -2505,7 +2508,7 @@ function wHud(){const h=$('whud');dClamp();const ph=D.phase==='shift'?'смен�
   const bar=(v,col)=>`<span style="display:inline-block;width:46px;height:7px;background:rgba(255,255,255,.25);border-radius:4px;vertical-align:middle;overflow:hidden"><span style="display:block;height:100%;width:${v}%;background:${col}"></span></span>`;
   h.innerHTML=`<div style="position:absolute;left:8px;right:8px;top:8px;display:flex;gap:6px;align-items:flex-start;pointer-events:none">
    <div style="flex:1;background:rgba(14,36,34,.72);color:#fff;border-radius:12px;padding:7px 9px;line-height:1.5">
-    <div><b>${WD[wd()]}, ${ph}</b> · ${STAGES[D.stage]}</div>
+    <div><b>${WD[wd()]}, ${ph}</b> ${wxIcon()} · ${STAGES[D.stage]}</div>
     <div>⚡ ${bar(D.energy,D.energy<25?'#ff7b72':'#5fd3c4')} 🙂 ${bar(D.mood,D.mood<25?'#ff7b72':'#f0c24b')} 💰 <b>${D.money}</b></div>
     ${D.stage==='res'&&D.ct&&!D.ct.done?`<div style="font-size:12px">🎓 Контракт: ${ctLeft()?'осталось '+ctLeft():'оплачен ✓'}${D.ct.debt?' · долг '+D.ct.debt:''}</div>`:''}
     <div id="wTip" style="font-size:12px;opacity:.9">${wTipText()}</div></div>
@@ -2550,7 +2553,7 @@ function wLaptop(){dShow(`<div class="card"><h2>💻 Ноутбук</h2>${dStats
 function wEnter(){if(D.phase==='shift'&&D.shift)return wClinic();wHome();}
 function wHome(){const fromClinic=WS.id!=='home';wLoad('home');WS.npc=[];
   const ev=D.phase==='evening';WS.pl=wMk({role:'pl',fx:ev?8:3,fy:ev?6:2,emo:D.energy<25?'tired':'calm',dir:-1});WS.cx=0;WS.cy=0;const [a,b]=iso(WS.pl.fx,WS.pl.fy);WS.cx=a;WS.cy=b;
-  if(D.parents){const mom={tone:[226,180,148],cloth:'#b07ad9',hair:'#6b4a2b',f:true,old:true};WS.npc.push(wMk({role:'mom',look:mom,fx:5,fy:2,emo:'happy',wander:[2,2,7,5],sp:1.2,act:{l:'Поговорить с мамой',f:()=>{wSay(WS.npc[0],pick(['Сынок, поешь! Плов горячий.','Не работай так много, береги себя.','Когда уже женишься?','Соседка спрашивала про мазь от прыщей…']),3.2);D.mood+=1;}}}));}
+  if(D.parents){const mom={tone:[226,180,148],cloth:'#b07ad9',hair:'#6b4a2b',f:true,old:true};WS.npc.push(wMk({role:'mom',look:mom,fx:5,fy:2,emo:'happy',wander:[2,2,7,5],sp:1.2,act:{l:'Поговорить с мамой',f:()=>{wSay(WS.npc[0],pick([`${D.av&&D.av.f?'Доченька':'Сынок'}, поешь! Плов горячий.`,'Не работай так много, береги себя.',D.av&&D.av.f?'Когда уже замуж выйдешь?':'Когда уже женишься?','Соседка спрашивала про мазь от прыщей…']),3.2);D.mood+=1;}}}));}
   wShow();if(D.msg&&fromClinic===false){}if(D.msg){const m=D.msg.replace(/<[^>]+>/g,'');if(m)toast(m.length>140?m.slice(0,140)+'…':m,'',4200);D.msg='';dSave();}
   wSay(WS.pl,ev?'Наконец-то дома.':isWork()?'Доброе утро! Пора на работу.':'Выходной!',2.5);}
 function wClinic(){const sh=D.shift;const key=D.day+':'+sh.kind;const fresh=WS.shKey!==key||WS.id!=='clinic';
@@ -2585,6 +2588,63 @@ const _menuW=menu;menu=function(){wHide();_menuW();const card=document.querySele
   $('mDoc').insertAdjacentHTML('afterend',`<p class="small" style="margin:-2px 0 8px"><a href="#" id="mWT" style="color:#1f6f68">Режим врача: ${wOn()?'🚶 ходить по миру (3-е лицо)':'📋 только карточки'} — переключить</a></p>`);
   $('mWT').onclick=e=>{e.preventDefault();D.wOff=!D.wOff;dSave();menu();};};
 
+menu();
+
+/* ================= МИР: внешность, коллеги, клиника, погода ================= */
+/* ----- погода (декабрь в Ташкенте: снег, дождь, облачно, солнце — игровая условность) ----- */
+const WX={sun:['☀️','Солнечно'],cloud:['☁️','Облачно'],rain:['🌧','Дождь'],snow:['❄️','Снег']};
+function wxNew(log){const r=Math.random();D.wx=r<.3?'snow':r<.5?'rain':r<.8?'cloud':'sun';
+  if(D.wx==='rain'){D.mood-=2;log.push('🌧 Дождь, промокли по дороге.');}else if(D.wx==='snow'){D.energy-=3;D.mood+=2;log.push('❄️ Выпал снег: красиво, но дорога тяжелее.');}else if(D.wx==='sun'){D.mood+=2;log.push('☀️ Солнечное утро.');}}
+function wxIcon(){const w=WX[D.wx||'sun'];return `<span title="${w[1]}">${w[0]}</span>`;}
+function wxWin(id){if(D.phase==='evening'&&id==='home')return '#2b3a66';return {sun:'#bfe3f7',cloud:'#c3ced6',rain:'#8fa6b8',snow:'#e3edf4'}[D.wx||'sun'];}
+function wxDecor(c,x1,y1,x2,y2){const w=D.wx||'sun';const R=dRng(x1*7+y1|0);
+  if(w==='rain'){c.strokeStyle='rgba(255,255,255,.7)';c.lineWidth=1;for(let i=0;i<7;i++){const t=R(),x=x1+(x2-x1)*t,y=y1+(y2-y1)*t-22-R()*18;c.beginPath();c.moveTo(x,y);c.lineTo(x-2,y+6);c.stroke();}}
+  else if(w==='snow'){c.fillStyle='#fff';for(let i=0;i<9;i++){const t=R(),x=x1+(x2-x1)*t,y=y1+(y2-y1)*t-20-R()*22;c.beginPath();c.arc(x,y,1.4,0,7);c.fill();}}
+  else if(w==='sun'&&!(D.phase==='evening')){c.fillStyle='rgba(255,230,120,.9)';c.beginPath();c.arc(x1+(x2-x1)*.7,y1+(y2-y1)*.7-36,4,0,7);c.fill();}
+  if(D.phase==='evening'){c.fillStyle='#fff6c8';c.beginPath();c.arc(x1+(x2-x1)*.3,y1+(y2-y1)*.3-36,3,0,7);c.fill();}}
+/* ----- внешность врача ----- */
+function avScreen(back){if(!D.av)D.av={f:false,tone:1,hair:0,coat:0,cap:true};const v=D.av;
+  const row=(lbl,arr,key,fmt)=>`<p style="margin:8px 0 4px"><b>${lbl}</b></p><div class="row" style="flex-wrap:wrap;gap:6px">${arr.map((x,i)=>`<button class="btn ${v[key]===i?'':'alt'}" data-av="${key}:${i}" style="flex:0 0 auto;min-width:48px;padding:6px 10px">${fmt(x,i)}</button>`).join('')}</div>`;
+  const sw=c=>`<span style="display:inline-block;width:18px;height:18px;border-radius:50%;background:${c};border:1px solid #9bb;vertical-align:middle"></span>`;
+  dShow(`<div class="card"><h2>🪞 Внешность врача</h2><canvas id="avc" width="240" height="220" style="width:160px;height:146px;display:block;margin:0 auto;background:#dff1ee;border-radius:14px"></canvas>
+   <p style="margin:8px 0 4px"><b>Врач</b></p><div class="row"><button class="btn ${!v.f?'':'alt'}" data-av="f:0">👨‍⚕️ Мужчина</button><button class="btn ${v.f?'':'alt'}" data-av="f:1">👩‍⚕️ Женщина</button></div>
+   ${row('Тон кожи',AV_TONE,'tone',t=>sw(`rgb(${t})`))}${row('Волосы',AV_HAIR,'hair',c=>sw(c))}${row('Халат',AV_COAT,'coat',c=>sw(c))}
+   <div class="row" style="margin-top:8px"><button class="btn ${v.cap?'':'alt'}" data-av="cap:${v.cap?0:1}">${v.cap?'✓ Шапочка с крестом':'Без шапочки'}</button></div>
+   <div class="row" style="margin-top:10px"><button class="btn" id="avOk">Готово</button></div></div>`);
+  const c=$('avc').getContext('2d');let t0=performance.now();const me={emo:'happy',face:1,walk:0};
+  const draw=()=>{if(!$('avc'))return;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,240,220);c.setTransform(2,0,0,2,0,0);c.translate(60,-20);rPerson(c,0,me,performance.now(),true,0);requestAnimationFrame(draw);};draw();
+  for(const b of document.querySelectorAll('#ov [data-av]'))b.onclick=()=>{const [k,i]=b.dataset.av.split(':');v[k]=k==='f'||k==='cap'?!!+i:+i;SND.tick();dSave();avScreen(back);};
+  $('avOk').onclick=()=>{dSave();back();};}
+/* ----- коллеги ----- */
+const BOSS={res:['Руководитель ординатуры','Анвар Рашидович'],poly:['Заведующий отделением','Нодира Бахтияровна']};
+function bossTalk(){const b=BOSS[D.stage];if(!b)return;const asked=D.bossDay===D.day;
+  if(asked){const tips=['Перед изотретиноином — тест на беременность и печёночные пробы, не забывайте.','Сифилис — великий имитатор: сомневаетесь — РМП.','Не назначайте системные стероиды при псориазе.','Микоз подтверждаем микроскопией, а не на глаз.','Партнёров при ИППП лечим одновременно.'];
+    if(D.stage==='res'&&D.ct&&D.ct.debt)tips.push('Из деканата звонили насчёт оплаты контракта. Не затягивайте.');
+    dShow(`<div class="card"><h2>🧑‍🏫 ${b[1]}</h2><p class="small">${b[0]}</p><div class="client">«${pick(tips)}»</div><div class="row"><button class="btn" id="bsB">🚶 Вернуться</button></div></div>`);$('bsB').onclick=wEnter;return;}
+  const ks=Object.keys(DCASES).filter(k=>DCASES[k].fu&&DCASES[k].fu.q);const k=pick(ks),t=DCASES[k],ord=t.fu.o.map((x,i)=>i).sort(()=>Math.random()-.5);
+  dShow(`<div class="card"><h2>🧑‍🏫 ${b[1]}</h2><p class="small">${b[0]} · разбор дня</p><div class="client">«Коллега, вопрос по теме: <b>${DDX[t.dx][0]}</b>. ${t.fu.q}»</div>
+   ${ord.map(i=>`<button class="pbtn" data-b="${i}">${t.fu.o[i]}</button>`).join('')}</div>`);
+  for(const el of document.querySelectorAll('#ov [data-b]'))el.onclick=()=>{const ok=+el.dataset.b===t.fu.a;D.bossDay=D.day;if(ok){D.xp+=15;D.rep+=1;D.mood+=3;SND.ok();}else{D.mood-=2;SND.bad();}dClamp();dSave();
+    dShow(`<div class="card"><h2>${ok?'👍 Верно!':'🤔 Не совсем'}</h2><p>${ok?'«Хорошо. Так держать.» +15 XP, +1 репутация.':'«Правильный ответ: '+t.fu.o[t.fu.a]+'. Почитайте справочник.»'}</p><p class="small">${t.ref.t}</p><p class="small">Источник: ${t.ref.s}</p><div class="row"><button class="btn" id="bsB">🚶 Вернуться</button></div></div>`);$('bsB').onclick=wEnter;};}
+/* ----- встраивание в мир ----- */
+const _wObjAct6=wObjAct;wObjAct=function(ch,x,y){if(WS.id==='home'&&ch==='A')return {l:'Шкаф: внешность врача',f:()=>{wHide();avScreen(wEnter);}};return _wObjAct6(ch,x,y);};
+const _wEnter6=wEnter;wEnter=function(){if(!D.av){D.av={f:false,tone:1,hair:0,coat:0,cap:true};wHide();return avScreen(()=>_wEnter6());}_wEnter6();};
+const _wLoad6=wLoad;wLoad=function(id){if(id==='clinic'){const L=WMAPS.clinic.labels;const cl=D.stage==='clinic';L[0][2]=cl?'Ваш кабинет':'Кабинет дерматолога';L[2][2]=cl&&D.cl&&D.cl.cosm?'Косметология':'Процедурная';L[1][2]=cl?'Комната персонала':'Ординаторская';}_wLoad6(id);};
+const _wClinic6=wClinic;wClinic=function(){_wClinic6();if(WS.npc.some(n=>n.staff))return;
+  const mk=(o)=>WS.npc.push(wMk(Object.assign({staff:true,sp:1.2,emo:'calm'},o)));
+  if(BOSS[D.stage]){const b=BOSS[D.stage];mk({role:'boss',look:{tone:[226,180,148],cloth:'#e8eef0',hair:'#9a9a9a',f:D.stage==='poly',old:true},fx:9,fy:2,wander:[7,1,11,5],act:{l:'Поговорить: '+b[1],f:()=>{wHide();bossTalk();}}});
+    const bn=WS.npc[WS.npc.length-1];wSay(bn,D.bossDay===D.day?'Работайте, коллега.':'Коллега, зайдите на разбор!',3);}
+  if(D.stage==='clinic'&&D.cl){const c=D.cl;
+    if(c.st.admin)mk({role:'admin',look:{tone:[205,156,120],cloth:'#4fb3a7',hair:'#1b1b1b',f:true},fx:10,fy:8,act:{l:'Администратор Нилуфар',f:()=>{const n=WS.npc.find(x=>x.role==='admin');const sh=D.shift;wSay(n,sh?`Сегодня записано ${sh.list.length}, осталось ${sh.list.length-sh.i}.`:'Запись на завтра полная!',2.8);}}});
+    if(c.st.doc2)mk({role:'doc2',look:{tone:[226,180,148],cloth:'#cfe8f7',hair:'#4a2f1f',f:false},fx:8,fy:3,wander:[7,1,11,5],act:{l:'Доктор Рустам',f:()=>{const n=WS.npc.find(x=>x.role==='doc2');wSay(n,pick(['У меня сегодня три псориаза подряд.','Посмотрите дерматоскопию, коллега?','Лазер работает отлично!']),2.8);}}});
+    if(c.cosm)mk({role:'cosm',look:{tone:[244,212,186],cloth:'#f7d6e4',hair:'#d9b26a',f:true},fx:14,fy:3,wander:[13,2,16,5],act:{l:'Косметолог Дильноза',f:()=>{const n=WS.npc.find(x=>x.role==='cosm');wSay(n,pick(['Пилинги расписаны на неделю вперёд!','Отделение приносит доход, шеф.','Нужен ещё один аппарат…']),2.8);}}});
+    if(c.st.ads){const n=WS.npc.find(x=>x.role==='pat'&&!x.bub);if(n)wSay(n,'Я увидел вашу рекламу в соцсетях!',3);}}};
+const _wDrawObj6=wDrawObj;wDrawObj=function(c,ch,x,y,now){const cl=D.stage==='clinic'&&D.cl&&WS.id==='clinic',eq=cl?D.cl.eq:{};
+  if(cl&&ch==='Z'&&!eq.laser){const p=[iso(x+.1,y+.1),iso(x+.9,y+.1),iso(x+.9,y+.9),iso(x+.1,y+.9)];c.save();c.setLineDash([4,3]);c.strokeStyle='rgba(31,79,75,.5)';c.beginPath();p.forEach(([a,b],i)=>i?c.lineTo(a,b):c.moveTo(a,b));c.closePath();c.stroke();c.restore();return;}
+  _wDrawObj6(c,ch,x,y,now);if(!cl)return;const [a,b]=iso(x+.5,y+.5);
+  if(ch==='T'&&eq.dermo){c.fillStyle='#333';c.fillRect(a+8,b-26,4,9);c.fillStyle='#9fe3ff';c.beginPath();c.arc(a+10,b-27,3,0,7);c.fill();}
+  if(ch==='n'&&eq.lab){c.fillStyle='#e6e6e6';c.fillRect(a-4,b-36,8,12);c.fillStyle='#555';c.fillRect(a-1,b-44,3,9);c.fillRect(a-6,b-25,12,3);}
+  if(ch==='c'&&y===3&&eq.cryo){c.fillStyle='#b9c4cc';c.beginPath();c.ellipse(a+18,b-14,6,12,0,0,7);c.fill();c.fillStyle='rgba(255,255,255,.75)';if(Math.sin(now/400)>0){c.beginPath();c.arc(a+18,b-30,4,0,7);c.fill();}}};
 menu();
 
 

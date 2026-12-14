@@ -2335,7 +2335,7 @@ function apEnd(){const t=A.t;if(!A.dx){toast('Сначала поставьте 
   D.stats.cases=D.stats.cases||{};if(dxOk)D.stats.cases[t.dx]=1;if(sc===100)D.stats.perfect=(D.stats.perfect||0)+1;D.stats.best[A.p.cid]=Math.max(D.stats.best[A.p.cid]||0,sc);
   D.rep+=clamp((sc-65)/15,-4,2)-(harm?4:0);D.mood+=(sc>=85?2:sc>=60?0:-5)-(harm?8:0);D.xp+=Math.round(sc/5);D.energy-=12+(A.min>20?4:0);
   const payTxt=payPatient(sc,false);
-  if(D.queue.length<6)D.queue.push({cid:A.p.cid,name:A.p.name,age:A.p.age,sex:A.p.sex,seed:A.p.seed,day:D.day+t.fu.d,good:dxOk&&txOk,dxName:DDX[A.dx][0],cx:A.cx||null});dClamp();dSave();
+  if(D.queue.length<6)D.queue.push({cid:A.p.cid,name:A.p.name,age:A.p.age,sex:A.p.sex,seed:A.p.seed,vi:A.p.vi,day:D.day+t.fu.d,good:dxOk&&txOk,dxName:DDX[A.dx][0],cx:A.cx||null});dClamp();dSave();
   if(sc>=85)SND.ok();else if(harm)SND.bad();
   const p=A.p;A=null;
   const pe=harm?'worry':sc>=85?'happy':sc>=60?'calm':'sad',pt=sc>=85?'Спасибо, доктор! Всё понятно, буду лечиться.':sc>=60?'Хорошо, попробую.':harm?'А это точно безопасно?..':'Как-то непонятно… Ладно.';
@@ -3372,7 +3372,7 @@ scab:{v:[
  VV('angry','Три недели чешемся всей семьёй! Я, жена, сын. Ночью вообще невозможно.',{g:'m',a:[22,50]}),
  VV('shy','(шёпотом) Мне стыдно… всё тело чешется по ночам. И у мужа, и у ребёнка тоже.',{g:'f',a:[20,50]}),
  VV('anx','Чешется всё тело, особенно ночью, и у мужа с ребёнком тоже. Мы чем-то заразились? Сына в школу можно?',{g:'f',a:[25,50]}),
- VV('teen','Ночью всё чешется, особенно между пальцами. У отца и младшего брата тоже.',{a:[16,18],hx:{1:'Да, папа и младший брат.',3:'Брат был в лагере месяц назад.'}})],
+ VV('teen','Ночью всё чешется, особенно между пальцами. У отца и младшего брата тоже.',{a:[16,18],fu:{bad:'Через неделю снова чешемся все — папа не лечился.'},hx:{1:'Да, папа и младший брат.',3:'Брат был в лагере месяц назад.'}})],
  hxg:{m:{1:'Да, жена и сын.'}}},
 tinea:{v:[
  VV('calm','На руке красное кольцо, расползается. Помазала гормональной — сначала легче, потом хуже.',{a:[22,45]}),
@@ -3470,8 +3470,20 @@ function vCase(p){const t=DCASES[p.cid],V=VOICE_D[p.cid],v=vOf(p);if(!V)return t
     if(v&&v.ch==='kid'){a='(мама) '+a;}else if(fill.length&&a.length>18&&R()<.4){const f=fill[(R()*fill.length)|0];a=f+(/[,:]\s$/.test(f)?a.charAt(0).toLowerCase()+a.slice(1):a);}
     return [q[0],a,q[2]];});
   return Object.assign({},t,{cc:v?v.cc:t.cc,hx,ch:v?v.ch:'calm'});}
+/* контроль: реплики пациента согласуются с полом */
+const VFUG={hsv:{m:{good:'Корочки отпали на 5-й день, на свадьбу успел.'}},
+ syph1:{m:{bad:'Я не долечился… а теперь появилась сыпь на теле.'}},
+ syph2:{m:{bad:'Сыпь держится… и, похоже, я заразил партнёршу.'},f:{bad:'Сыпь держится… и, похоже, я заразила партнёра.'}},
+ mel:{m:{good:'Гистология: меланома, толщина по Бреслоу 0,6 мм, без изъязвления. Я уже наблюдаюсь у онколога.'},f:{good:'Гистология: меланома, толщина по Бреслоу 0,6 мм, без изъязвления. Я уже наблюдаюсь у онколога.'}},
+ nev:{m:{good:'Полгода прошло — родинка без изменений, я спокоен.',bad:'Я всё равно переживал и удалил родинку в салоне, без гистологии.'},f:{good:'Полгода прошло — родинка без изменений, я спокойна.',bad:'Я всё равно переживала и удалила родинку в салоне, без гистологии.'}},
+ scab:{m:{bad:'Через неделю снова чешемся все — жена не лечилась.'},f:{bad:'Через неделю снова чешемся все — муж не лечился.'}}};
+function vSexFix(s,sex){return String(s).replace(/замечал\(а\)/g,sex==='f'?'замечала':'замечал').replace(/\(ла\)/g,sex==='f'?'ла':'');}
+fuVisit=(f=>function(q){const t=DCASES[q.cid];if(!t||!t.fu)return f(q);const V=VOICE_D[q.cid],v=V&&q.vi!=null&&q.vi>=0?V.v[q.vi]:null;
+  const o=Object.assign({},(VFUG[q.cid]||{})[q.sex]||{},(v&&v.fu)||{});if(!Object.keys(o).length)return f(q);
+  DCASES[q.cid]=Object.assign({},t,{fu:Object.assign({},t.fu,o)});try{return f(q);}finally{DCASES[q.cid]=t;}})(fuVisit);
 newPat=(f=>function(cid){const p=f(cid);vAssign(p);return p;})(newPat);
 apStart=(f=>function(p){const orig=DCASES[p.cid];if(!VOICE_D[p.cid])return f(p);DCASES[p.cid]=vCase(p);try{f(p);}finally{DCASES[p.cid]=orig;}
+  if(A&&A.t&&A.t.hx)A.t.hx=A.t.hx.map(q=>[q[0],vSexFix(q[1],p.sex),q[2]]);
   const ch=A.t.ch||'calm';if(ROOM.pat){const ad=(typeof pAddr==='function'&&D.prof)?pAddr():'доктор';const R=dRng((p.seed||1)+77);
     const hl=VHELLO[ch]||VHELLO.calm,hi=hl[(R()*hl.length)|0].replace('@',ad),cc=A.t.cc;
     roomSay('doc',VDOC[(R()*VDOC.length)|0],3000);ROOM.pat.onSit=()=>roomSay('pat',hi+cc,7500);

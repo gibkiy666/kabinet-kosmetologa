@@ -3749,6 +3749,67 @@ function gfxRebake(){if(typeof WS!=='undefined'&&WS.id&&WMAPS[WS.id]){WS.static=
 const _menu16=menu;menu=function(){_menu16();const a=$('mStep')||$('mWT');if(!a)return;a.insertAdjacentHTML('afterend',` · <a href="#" id="mGfx" style="color:#1f6f68">Свет и тени: ${D.gfxOff?'выкл':'вкл'}</a>`);
   $('mGfx').onclick=e=>{e.preventDefault();D.gfxOff=!D.gfxOff;dSave();gfxRebake();menu();};};
 
+/* ================= v18: НАУКА — тезисы и статьи по собственным случаям ================= */
+/* Материал — только случаи из журнала приёмов игрока (D.log). Медицинских фактов модуль не добавляет. */
+function sciG(){if(!D.sci)D.sci={cur:null,pubs:[],used:{},ev:0};return D.sci;}
+const SCI={thesis:{n:'Тезисы: клинический случай',need:2,wait:3,min:1,sc:80,xp:25,rep:2,mood:6,venue:'конференция молодых учёных'},
+ article:{n:'Статья: серия случаев',need:4,wait:5,min:3,sc:75,xp:60,rep:5,mood:10,venue:'научно-практический журнал'}};
+function sciDx(dx){return (DDX[dx]&&DDX[dx][0])||dx;}
+function sciKey(e){return e.d+':'+e.cid+':'+e.nm;}
+/* доступный материал: верно поставленные диагнозы с хорошим баллом, ещё не использованные */
+function sciPool(min){const s=sciG(),by={};for(const e of D.log||[]){if(!e.ok||e.sc<min||s.used[sciKey(e)])continue;(by[e.dx]=by[e.dx]||[]).push(e);}return by;}
+function sciTitle(type,dx,list){const e=list[0],t=DCASES[e.cid];
+  if(type==='thesis')return `${sciDx(dx)}: клинический случай у ${t&&t.sex==='f'?'пациентки':'пациента'} ${e.age} лет`;
+  return `${sciDx(dx)}: опыт ведения ${list.length} пациентов в ординатуре`;}
+function sciScreen(back){const s=sciG();back=back||dHome;const c=s.cur;
+  let h=`<div class="card"><h2>🔬 Научная работа</h2><p class="small">Материал — ваши собственные случаи из журнала приёмов с верным диагнозом. Писать можно вечером («🔬 Научная работа» в списке дел, сон 6 ч).</p>`;
+  if(c){const T=SCI[c.type];h+=`<div class="client"><div><b>${c.title}</b></div><div>${T.n} · ${c.st==='wait'?`на рецензии, ответ ~ к дню ${c.at}`:c.st==='rev'?'рецензент просит доработать':`написано ${c.done} из ${T.need} вечеров`}</div></div>`;}
+  else{const th=sciPool(SCI.thesis.sc),ar=sciPool(SCI.article.sc);const thK=Object.keys(th),arK=Object.keys(ar).filter(k=>ar[k].length>=SCI.article.min);
+    h+='<p><b>Начать работу</b></p>';
+    thK.slice(0,4).forEach((dx,i)=>h+=btn('sT'+i,'📝 Тезисы: '+sciDx(dx),`Случай ${th[dx][0].nm}, ${th[dx][0].age} лет, балл ${th[dx][0].sc}. ${SCI.thesis.need} вечера, ответ через ~${SCI.thesis.wait} дн.`));
+    arK.slice(0,3).forEach((dx,i)=>h+=btn('sA'+i,'📄 Статья: '+sciDx(dx),`${ar[dx].length} случаев. ${SCI.article.need} вечера, рецензия ~${SCI.article.wait} дн.`));
+    if(!thK.length)h+=`<p class="small">Пока нет подходящих случаев: нужен приём с верным диагнозом и баллом ≥${SCI.thesis.sc}. Для статьи — ${SCI.article.min} таких случая с одним диагнозом (балл ≥${SCI.article.sc}).</p>`;
+    setTimeout(()=>{thK.slice(0,4).forEach((dx,i)=>{const b=$('sT'+i);if(b)b.onclick=()=>sciStart('thesis',dx,th[dx].slice(0,1),back);});
+      arK.slice(0,3).forEach((dx,i)=>{const b=$('sA'+i);if(b)b.onclick=()=>sciStart('article',dx,ar[dx].slice(0,5),back);});},0);}
+  if(s.pubs.length){h+=`<p><b>Мои работы (${s.pubs.length})</b></p>`;for(const p of s.pubs.slice().reverse())h+=`<div class="small" style="margin:4px 0">${p.ok?'✅':'❌'} ${p.title} — <i>${p.ok?p.venue:'отклонено'}</i>, день ${p.d}</div>`;}
+  h+=`<div class="row"><button class="btn alt" id="sciB">← Назад</button></div></div>`;dShow(h);$('sciB').onclick=()=>back();}
+function sciStart(type,dx,list,back){const s=sciG();s.cur={type,dx,keys:list.map(sciKey),sc:Math.round(list.reduce((a,e)=>a+e.sc,0)/list.length),title:sciTitle(type,dx,list),done:0,st:'write',eth:null};
+  list.forEach(e=>s.used[sciKey(e)]=1);dSave();toast('🔬 Работа начата: пишите по вечерам','good',1800);sciScreen(back);}
+/* этика перед подачей: обезличивание и согласие пациента */
+function sciEthics(next){const c=sciG().cur;dShow(`<div class="card"><h2>📨 Подача работы</h2><p><b>${c.title}</b></p><p>Перед отправкой отметьте, что сделано:</p>
+  <label class="chk"><input type="checkbox" id="e1"> Данные пациентов обезличены (нет ФИО, адресов, узнаваемых фото)</label>
+  <label class="chk"><input type="checkbox" id="e2"> Получено информированное согласие пациента на публикацию</label>
+  <label class="chk"><input type="checkbox" id="e3"> Указан руководитель / соавторы</label>
+  <div class="row"><button class="btn" id="eSend">Отправить</button></div></div>`);
+  $('eSend').onclick=()=>{c.eth=[$('e1').checked,$('e2').checked,$('e3').checked];c.st='wait';c.at=D.day+SCI[c.type].wait;dSave();
+    toast(`Отправлено: ${SCI[c.type].venue}`,'good',1800);next();};}
+/* вечер: работа над текстом */
+const _eveList17=eveList;eveList=function(){const L=_eveList17();const c=sciG().cur;
+  const d=c?(c.st==='write'?`Пишете «${c.title.slice(0,40)}…»: ${c.done}/${SCI[c.type].need}. Сон 6 ч, −3 настроения.`:c.st==='rev'?'Доработка по замечаниям рецензента. Сон 6 ч.':'Работа на рецензии — можно начать новую позже.'):'Тезисы и статьи по своим случаям. Сон 6 ч.';
+  L.splice(2,0,['sci','🔬 Научная работа',d,6]);return L;};
+const _night17=night;night=function(e){if(e[0]!=='sci')return _night17(e);const s=sciG(),c=s.cur;
+  if(!c||c.st==='wait'){return sciScreen(dHome);}
+  D.mood-=3;D.xp+=5;
+  if(c.st==='rev'){c.st='wait';c.at=D.day+2;c.revDone=1;toast('Замечания исправлены, отправлено повторно','good',1800);return _night17(e);}
+  c.done++;if(c.done>=SCI[c.type].need){dSave();return sciEthics(()=>_night17(e));}
+  toast(`🔬 Написано ${c.done}/${SCI[c.type].need}`,'good',1400);_night17(e);};
+/* ответ рецензентов приходит утром */
+function sciCheck(){const s=sciG(),c=s.cur;if(!c||c.st!=='wait'||D.day<c.at)return null;const T=SCI[c.type];
+  const eth=c.eth||[true,true,true];
+  if(!eth[0]||!eth[1]){s.cur=null;s.pubs.push({title:c.title,d:D.day,ok:false,venue:T.venue});D.mood-=6;dSave();
+    return `❌ Работа «${c.title}» отклонена: ${!eth[0]?'в тексте остались данные, по которым можно узнать пациента':'нет информированного согласия пациента на публикацию'}. Это этическое требование к любой публикации о пациенте.`;}
+  if(c.type==='article'&&!c.revDone){c.st='rev';dSave();return `📝 Рецензент прочитал статью «${c.title}» и просит доработать: уточнить методы и обсуждение. Выберите вечером «🔬 Научная работа».`;}
+  const ok=c.sc>=85||Math.random()<(c.sc>=75?.75:.55)+(eth[2]?.05:0);s.cur=null;
+  if(ok){D.xp+=T.xp;D.rep+=T.rep;D.mood+=T.mood;s.pubs.push({title:c.title,d:D.day,ok:true,venue:T.venue});dSave();
+    return `✅ ${c.type==='thesis'?'Тезисы приняты':'Статья принята'}: «${c.title}» (${T.venue}). +${T.xp} XP, репутация +${T.rep}.`;}
+  D.xp+=10;D.mood-=5;s.pubs.push({title:c.title,d:D.day,ok:false,venue:T.venue});dSave();
+  return `❌ «${c.title}» не приняли: рецензенты сочли случай недостаточно подробно описанным. Опыт тоже ценен: +10 XP. Можно подать новую работу.`;}
+const _dHome17=dHome;dHome=function(){const m=sciCheck();if(m){if(typeof wOn==='function'&&wOn())setTimeout(()=>toast(m,m[0]==='✅'?'good':'',7000),900);else D.msg=m+(D.msg?'<br>'+D.msg:'');}return _dHome17.apply(this,arguments);};
+/* ноутбук дома */
+if(typeof wLaptop==='function'){const _wl17=wLaptop;wLaptop=function(){_wl17();const b=$('lAch');if(!b)return;b.insertAdjacentHTML('beforebegin',btn('lSci','🔬 Научная работа',`Работ: ${sciG().pubs.filter(p=>p.ok).length} принято${sciG().cur?' · в работе 1':''}`));$('lSci').onclick=()=>sciScreen(wLaptop);};}
+ACH.push(['sci1','📝','Первые тезисы','Получить принятые тезисы.',()=>sciG().pubs.some(p=>p.ok)],
+ ['sci3','📚','Молодой учёный','3 принятые научные работы.',()=>sciG().pubs.filter(p=>p.ok).length>=3]);
+
 
 </script>
 <script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}</script>

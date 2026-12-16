@@ -3917,6 +3917,137 @@ if(typeof wLaptop==='function'){const _wl20=wLaptop;wLaptop=function(){_wl20();c
 ACH.push(['soc3','🤝','Надёжный','Выполнить 3 задания друзей и наставника.',()=>socG().done>=3],
  ['men80','🎓','Любимый ординатор','Отношения с наставником 80+.',()=>socG().men>=80]);
 
+/* ================= ФОНОВАЯ МУЗЫКА v21: свои мелодии на WebAudio ================= */
+/* Все мелодии написаны для игры (оригинальные), синтез на лету: без файлов, работает офлайн.
+   Темы: home (дом, весёлая), city (город, весёлая), c1 (поликлиника, лаунж), c2 (отделение, спокойная),
+   clinic (своя клиника, светлая босса), spa (косметология), night (дежурство и ночь).
+   Настройки: kk_music ('0' = выкл, по умолчанию вкл), kk_music_vol (0..1). Сохранение игры не трогается. */
+const BGM={on:false,vol:.6,cur:null,pend:null,fade:0,step:0,bar:0,loop:0,nextT:0,h:0,bus:null,mst:null,lp:null,nb:null,mode:'derm',soft:false};
+try{const v=parseFloat(localStorage.getItem('kk_music_vol'));if(v>=0&&v<=1)BGM.vol=v;}catch(e){}
+MUSON=(()=>{try{return localStorage.getItem('kk_music')!=='0';}catch(e){return true;}})();
+if($('bMus'))$('bMus').textContent=MUSON?'🎵':'🔇';
+musTick=function(){};
+/* аккорды: [доля, корень (полутоны от тоники), тип] */
+const BGMC={M7:[0,4,7,11],m7:[0,3,7,10],d7:[0,4,7,10],M:[0,4,7],m:[0,3,7],sus:[0,5,7,10],M6:[0,4,7,9]};
+/* мелодия: по тактам [доля, полутоны от тоники, длительность в долях] */
+const BGMT={
+ home:{bpm:112,key:60,sw:.5,lvl:1,comp:'skank',bass:'happy',drum:'pop',lead:'pluck',
+  prog:[[[0,0,'M']],[[0,9,'m']],[[0,5,'M']],[[0,7,'M']],[[0,0,'M']],[[0,4,'m']],[[0,5,'M'],[2,7,'M']],[[0,0,'M']]],
+  mel:[[[0,7,.5],[.5,9,.5],[1,7,.5],[1.5,4,.5],[2,0,1],[3,4,.5],[3.5,7,.5]],[[0,9,1],[1,12,.5],[1.5,9,.5],[2,7,1.5],[3.5,4,.5]],
+   [[0,5,.5],[.5,7,.5],[1,9,.5],[1.5,12,.5],[2,9,1],[3,7,1]],[[0,7,.5],[.5,5,.5],[1,2,1],[2,-1,.5],[2.5,2,.5],[3,7,1]],
+   [[0,12,.5],[.5,11,.5],[1,12,.5],[1.5,7,.5],[2,4,1],[3,7,.5],[3.5,9,.5]],[[0,11,1],[1,7,.5],[1.5,4,.5],[2,11,1],[3,12,.5],[3.5,11,.5]],
+   [[0,9,.5],[.5,5,.5],[1,9,1],[2,11,.5],[2.5,7,.5],[3,14,1]],[[0,12,1.5],[1.5,7,.5],[2,4,.5],[2.5,2,.5],[3,0,1]]]},
+ city:{bpm:120,key:62,sw:.5,lvl:.95,comp:'skank',bass:'happy',drum:'pop',lead:'bellp',
+  prog:[[[0,0,'M']],[[0,-2,'M']],[[0,5,'M']],[[0,0,'M']],[[0,-3,'m']],[[0,5,'M']],[[0,7,'M']],[[0,0,'M']]],
+  mel:[[[0,0,.5],[.5,2,.5],[1,4,.5],[1.5,7,1],[2.5,4,.5],[3,2,1]],[[0,-2,.5],[.5,0,.5],[1,2,.5],[1.5,4,.5],[2,7,1],[3,5,1]],
+   [[0,5,1],[1,9,.5],[1.5,12,.5],[2,10,.5],[2.5,9,.5],[3,5,1]],[[0,4,.5],[.5,2,.5],[1,0,1],[2,-3,.5],[2.5,0,.5],[3,2,1]],
+   [[0,4,1],[1,2,.5],[1.5,0,.5],[2,-3,1],[3,0,1]],[[0,5,.5],[.5,7,.5],[1,9,1],[2,12,1],[3,9,1]],
+   [[0,7,.5],[.5,9,.5],[1,11,.5],[1.5,9,.5],[2,7,.5],[2.5,4,.5],[3,2,1]],[[0,4,1],[1,7,.5],[1.5,4,.5],[2,0,2]]]},
+ c1:{bpm:84,key:65,sw:.6,lvl:.85,comp:'lounge',bass:'walk',drum:'brush',lead:'ep',
+  prog:[[[0,0,'M7']],[[0,-1,'m7'],[2,4,'d7']],[[0,2,'m7']],[[0,2,'m7'],[2,7,'d7']],[[0,5,'M7']],[[0,4,'m7']],[[0,2,'m7']],[[0,7,'sus']]],
+  mel:[[[.5,11,.5],[1,12,1.5],[3,9,1]],[[0,7,1],[1,5,.5],[1.5,4,1.5],[3,1,1]],[[0,2,.5],[.5,5,.5],[1,9,2],[3,7,.5],[3.5,5,.5]],
+   [[0,10,1.5],[1.5,9,.5],[2,7,1],[3,4,1]],[[.5,9,.5],[1,14,1.5],[2.5,12,.5],[3,9,1]],[[0,7,1],[1,12,.5],[1.5,11,1.5],[3,7,1]],
+   [[0,5,.5],[.5,7,.5],[1,10,1],[2,9,1],[3,5,1]],[[0,7,3]]]},
+ c2:{bpm:72,key:62,sw:.58,lvl:.8,comp:'lounge',bass:'soft',drum:'brush',lead:'ep',
+  prog:[[[0,0,'M7']],[[0,-3,'m7']],[[0,5,'M7']],[[0,7,'sus']],[[0,4,'m7']],[[0,2,'m7']],[[0,5,'M7']],[[0,7,'sus']]],
+  mel:[[[0,4,1],[1,7,1],[2,11,2]],[[0,9,1.5],[1.5,7,.5],[2,4,2]],[[0,2,1],[1,7,1],[2,4,2]],[[0,7,3],[3,9,1]],
+   [[0,11,1],[1,7,1],[2,4,2]],[[0,7,1.5],[1.5,4,.5],[2,2,2]],[[0,9,1],[1,11,1],[2,14,2]],[[0,9,2],[2,7,2]]]},
+ clinic:{bpm:96,key:67,sw:.5,lvl:.85,comp:'bossa',bass:'bossa',drum:'shaker',lead:'ep',
+  prog:[[[0,0,'M7']],[[0,5,'M7']],[[0,2,'m7']],[[0,7,'d7']],[[0,4,'m7']],[[0,-3,'m7']],[[0,2,'m7'],[2,7,'d7']],[[0,0,'M6']]],
+  mel:[[[0,4,.5],[.5,7,.5],[1,11,1],[2.5,9,.5],[3,7,1]],[[0,4,1.5],[1.5,7,.5],[2,11,1],[3,9,1]],[[0,9,.5],[.5,12,.5],[1,9,1],[2,5,1],[3,2,1]],
+   [[0,7,1],[1,11,.5],[1.5,14,.5],[2,9,1],[3,5,1]],[[0,11,1.5],[1.5,7,.5],[2,4,1],[3,7,1]],[[0,7,.5],[.5,9,.5],[1,12,1],[2,14,1],[3,12,1]],
+   [[0,9,1],[1,5,1],[2,11,1],[3,9,1]],[[0,7,2],[2,4,1]]]},
+ spa:{bpm:70,key:64,sw:.5,lvl:.8,comp:'pad',bass:'soft',drum:'none',lead:'bell',
+  prog:[[[0,0,'M7']],[[0,-3,'m7']],[[0,5,'M7']],[[0,7,'sus']]],
+  mel:[[[0,11,2],[2,7,2]],[[0,16,2],[2,12,2]],[[0,9,1],[1,12,1],[2,16,2]],[[0,14,2],[2,12,2]]]},
+ night:{bpm:60,key:57,sw:.5,lvl:.6,comp:'pad',bass:'soft',drum:'none',lead:'bell',
+  prog:[[[0,0,'m7']],[[0,-4,'M7']],[[0,3,'M7']],[[0,7,'m7']]],
+  mel:[[[0,7,2],[2,14,2]],[[0,12,2],[2,7,2]],[[1,10,1],[2,14,2]],[[0,17,1],[1,14,1],[2,10,2]]]}};
+const BGMN={home:'Дом',city:'Город',c1:'Поликлиника',c2:'Отделение',clinic:'Своя клиника',spa:'Косметология',night:'Ночь'};
+function bgmF(m){return 440*Math.pow(2,(m-69)/12);}
+/* где сейчас игрок → какая тема */
+function bgmPick(){try{
+  if(BGM.mode==='cos')return 'spa';
+  if(typeof D==='undefined')return 'home';
+  BGM.soft=D.phase==='evening';
+  if(D.shift&&D.shift.kind==='ward')return 'night';
+  if(typeof WS!=='undefined'&&WS.on){const id=WS.id;if(id==='city')return typeof gfxTod==='function'&&gfxTod()==='night'?'night':'city';return BGMT[id]?id:'home';}
+  if(D.phase==='shift')return D.stage==='clinic'?'clinic':D.stage==='res'?'c2':'c1';
+  return 'home';}catch(e){return 'home';}}
+/* ---- инструменты: по 1–2 осциллятора на ноту, без свёртки — щадит телефон ---- */
+function bgmEnv(g,t,v,a,d){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0008,t+a+d);}
+function bgmOsc(type,f,t,end,g,det){const o=AC.createOscillator();o.type=type;o.frequency.value=f;if(det)o.detune.value=det;o.connect(g);o.start(t);o.stop(end);}
+function bgmNote(ins,m,t,dur,v){const g=AC.createGain(),f=bgmF(m);g.connect(BGM.bus);
+  if(ins==='ep'){const d=Math.min(2.2,dur+.5);bgmEnv(g,t,v,.008,d);bgmOsc('sine',f,t,t+d+.05,g);const g2=AC.createGain();g2.gain.value=.22;g2.connect(g);bgmOsc('sine',f*2,t,t+.5,g2);}
+  else if(ins==='pluck'){bgmEnv(g,t,v,.004,.32+dur*.15);bgmOsc('triangle',f,t,t+.55+dur*.15,g);}
+  else if(ins==='bellp'){bgmEnv(g,t,v*.9,.004,.45);bgmOsc('sine',f*2,t,t+.5,g);const g2=AC.createGain();g2.gain.value=.5;g2.connect(g);bgmOsc('triangle',f,t,t+.5,g2);}
+  else if(ins==='bell'){bgmEnv(g,t,v,.006,1.6);bgmOsc('sine',f*2,t,t+1.65,g);const g2=AC.createGain();g2.gain.value=.12;g2.connect(g);bgmOsc('sine',f*8,t,t+.4,g2);}
+  else if(ins==='pad'){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.6);g.gain.setValueAtTime(v,t+Math.max(.7,dur-.4));g.gain.linearRampToValueAtTime(0,t+dur+.6);bgmOsc('triangle',f,t,t+dur+.65,g,-5);bgmOsc('sine',f,t,t+dur+.65,g,5);}
+  else if(ins==='bass'){bgmEnv(g,t,v,.01,Math.min(1.4,dur*.9+.1));bgmOsc('triangle',f,t,t+Math.min(1.5,dur+.2),g);}}
+function bgmNoise(t,d,v,f,type){if(!BGM.nb){BGM.nb=AC.createBuffer(1,AC.sampleRate*.5|0,AC.sampleRate);const a=BGM.nb.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;}
+  const s=AC.createBufferSource(),fl=AC.createBiquadFilter(),g=AC.createGain();s.buffer=BGM.nb;fl.type=type||'highpass';fl.frequency.value=f;bgmEnv(g,t,v,.003,d);s.connect(fl);fl.connect(g);g.connect(BGM.bus);s.start(t);s.stop(t+d+.02);}
+function bgmKick(t,v){const o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(110,t);o.frequency.exponentialRampToValueAtTime(45,t+.16);bgmEnv(g,t,v,.004,.18);o.connect(g);g.connect(BGM.bus);o.start(t);o.stop(t+.22);}
+/* ---- шины: громкость, мягкий фильтр, лёгкое эхо (DelayNode дешевле реверба) ---- */
+function bgmBus(){if(BGM.bus||!AC)return;BGM.bus=AC.createGain();BGM.bus.gain.value=0;BGM.mst=AC.createGain();BGM.mst.gain.value=BGM.vol;BGM.lp=AC.createBiquadFilter();BGM.lp.type='lowpass';BGM.lp.frequency.value=6500;
+  const dl=AC.createDelay(1),fb=AC.createGain(),wet=AC.createGain();dl.delayTime.value=.33;fb.gain.value=.28;wet.gain.value=.16;
+  BGM.bus.connect(BGM.lp);BGM.lp.connect(BGM.mst);BGM.lp.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(wet);wet.connect(BGM.mst);BGM.mst.connect(AC.destination);}
+function bgmLvl(){const T=BGMT[BGM.cur];return T?.5*T.lvl*(BGM.soft&&BGM.cur==='home'?.7:1):0;}
+function bgmStartTheme(id){BGM.cur=id;BGM.ls=BGM.soft;BGM.step=0;BGM.bar=0;BGM.loop=0;BGM.nextT=AC.currentTime+.08;const t=AC.currentTime;
+  BGM.lp.frequency.setTargetAtTime(id==='night'?2400:BGM.soft&&id==='home'?3800:6500,t,.2);BGM.bus.gain.cancelScheduledValues(t);BGM.bus.gain.setValueAtTime(0,t);BGM.bus.gain.linearRampToValueAtTime(bgmLvl(),t+1.2);}
+function bgmChord(T,bar,beat){let c=T.prog[bar][0];for(const e of T.prog[bar])if(e[0]<=beat)c=e;return c;}
+function bgmVoice(T,c){return BGMC[c[2]].map(iv=>{let n=T.key-12+c[1]+iv;while(n<52)n+=12;while(n>71)n-=12;return n;});}
+/* один восьмой шаг */
+function bgmStep(t,sd){const T=BGMT[BGM.cur],bar=BGM.bar,s=BGM.step,beat=s/2,c=bgmChord(T,bar,beat),slow=BGM.soft&&BGM.cur==='home';
+  const chg=T.prog[bar].some(e=>e[0]*2===s);
+  /* аккомпанемент */
+  if(T.comp==='skank'&&s%2===1)for(const n of bgmVoice(T,c))bgmNote('pluck',n+12,t,.3,.05);
+  if(T.comp==='lounge'&&(chg||s===5))for(const n of bgmVoice(T,c))bgmNote('ep',n,t,s===5?1.2:1.8,.055);
+  if(T.comp==='bossa'&&[0,3,6].includes(s))for(const n of bgmVoice(T,c))bgmNote('ep',n,t,.6,.05);
+  if(T.comp==='pad'&&chg){const len=(T.prog[bar].length>1?2:4)*sd*2;for(const n of bgmVoice(T,c))bgmNote('pad',n,t,len,.04);}
+  /* бас */
+  const r=T.key-24+c[1],b=r<36?r+12:r>48?r-12:r;
+  if(T.bass==='happy'&&[0,3,4,6].includes(s))bgmNote('bass',s===4?b+7:b,t,.4,.16);
+  if(T.bass==='walk'&&s%2===0)bgmNote('bass',b+[0,7,12,10][s/2],t,.8,.15);
+  if(T.bass==='bossa'&&[0,3,4,7].includes(s))bgmNote('bass',s>=4?b+7:b,t,.6,.15);
+  if(T.bass==='soft'&&chg)bgmNote('bass',b,t,T.prog[bar].length>1?1.8:3,.13);
+  /* ударные (вечером дома — без них) */
+  if(!slow){if(T.drum==='pop'){if(s===0||s===4)bgmKick(t,.22);if(s===2||s===6)bgmNoise(t,.12,.05,1500,'bandpass');bgmNoise(t,.04,s%2?.02:.03,7000);}
+    if(T.drum==='brush'){if(s===2||s===6)bgmNoise(t,.18,.025,3500);if(s%2)bgmNoise(t,.05,.015,6000);}
+    if(T.drum==='shaker'){bgmNoise(t,.05,s%2?.03:.018,6500);if(s===0)bgmKick(t,.12);}}
+  /* мелодия: каждый 4-й круг — передышка без мелодии, на 2-м круге подголосок октавой выше */
+  if(BGM.loop%4!==3)for(const nt of T.mel[bar]||[])if(nt[0]*2===s){const d=nt[2]*sd*2;bgmNote(T.lead,T.key+nt[1],t,d,T.lead==='ep'?.09:T.lead==='bell'?.06:.08);
+    if(BGM.loop%4===1&&T.lead!=='bell')bgmNote('bell',T.key+nt[1]+12,t,d,.025);}}
+function bgmSched(){if(!AC||!BGM.on)return;if(AC.state!=='running')return;
+  const want=bgmPick();
+  if(!BGM.cur){bgmStartTheme(want);}
+  else if(want!==BGM.cur&&!BGM.pend){BGM.pend=want;const t=AC.currentTime;BGM.bus.gain.cancelScheduledValues(t);BGM.bus.gain.setValueAtTime(BGM.bus.gain.value,t);BGM.bus.gain.linearRampToValueAtTime(0,t+.6);BGM.fade=t+.65;}
+  if(BGM.pend){if(AC.currentTime<BGM.fade)return;const p=BGM.pend;BGM.pend=null;bgmStartTheme(p);}
+  const T=BGMT[BGM.cur],slow=BGM.soft&&BGM.cur==='home',sd=60/(T.bpm*(slow?.85:1))/2;
+  while(BGM.nextT<AC.currentTime+.45){bgmStep(BGM.nextT,sd);const sw=T.sw;BGM.nextT+=BGM.step%2===0?sd*2*sw:sd*2*(1-sw);
+    if(++BGM.step>=8){BGM.step=0;if(++BGM.bar>=T.prog.length){BGM.bar=0;BGM.loop++;}}}
+  /* вечер/день: громкость темы подстраивается мягко */
+  if(!BGM.pend&&BGM.soft!==BGM.ls){BGM.ls=BGM.soft;const t=AC.currentTime;BGM.bus.gain.cancelScheduledValues(t);BGM.bus.gain.setValueAtTime(BGM.bus.gain.value,t);BGM.bus.gain.linearRampToValueAtTime(bgmLvl(),t+1.5);BGM.lp.frequency.setTargetAtTime(BGM.cur==='night'?2400:BGM.soft&&BGM.cur==='home'?3800:6500,t,.3);}}
+function bgmStart(){audioInit();if(!AC)return;bgmBus();BGM.on=true;if(!BGM.h)BGM.h=setInterval(bgmSched,200);bgmSched();}
+function bgmStop(){BGM.on=false;if(BGM.h){clearInterval(BGM.h);BGM.h=0;}if(BGM.bus&&AC){const t=AC.currentTime;BGM.bus.gain.cancelScheduledValues(t);BGM.bus.gain.setValueAtTime(BGM.bus.gain.value,t);BGM.bus.gain.linearRampToValueAtTime(0,t+.4);}BGM.cur=null;BGM.pend=null;}
+musSet=function(on){MUSON=on;try{localStorage.setItem('kk_music',on?'1':'0');}catch(e){}if($('bMus'))$('bMus').textContent=on?'🎵':'🔇';on?bgmStart():bgmStop();};
+function bgmVol(v){BGM.vol=v;try{localStorage.setItem('kk_music_vol',String(v));}catch(e){}if(BGM.mst&&AC)BGM.mst.gain.setTargetAtTime(v,AC.currentTime,.05);}
+/* автозапуск только после первого касания (требование браузеров) */
+(function(){const f=()=>{removeEventListener('pointerdown',f,true);removeEventListener('keydown',f,true);if(MUSON&&!BGM.on)bgmStart();};addEventListener('pointerdown',f,true);addEventListener('keydown',f,true);})();
+/* свернули приложение — музыка на паузе, батарея не тратится */
+document.addEventListener('visibilitychange',()=>{if(!AC)return;if(document.hidden){if(BGM.on)AC.suspend();}else if(BGM.on){AC.resume();BGM.nextT=Math.max(BGM.nextT,AC.currentTime+.05);}});
+/* режим: косметология или дерматолог */
+{const cos=f=>function(){BGM.mode='cos';return f.apply(this,arguments);},der=f=>function(){BGM.mode='derm';return f.apply(this,arguments);};
+  hub=cos(hub);training=cos(training);newClient=cos(newClient);
+  dHome=der(dHome);dShiftHub=der(dShiftHub);apStart=der(apStart);fuVisit=der(fuVisit);wShow=der(wShow);}
+/* меню: музыка вкл/выкл, громкость, что играет */
+const _menu20=menu;menu=function(){_menu20();const card=document.querySelector('#ov .card');if(!card)return;
+  card.insertAdjacentHTML('beforeend',`<div id="bgmBox" style="margin-top:10px;padding:8px 10px;border-radius:10px;background:rgba(31,111,104,.08);font-size:14px">
+   <a href="#" id="bgmOn" style="color:#1f6f68"><b>${MUSON?'🎵 Музыка: вкл':'🔇 Музыка: выкл'}</b></a>
+   <label style="display:flex;align-items:center;gap:8px;margin-top:6px">Громкость <input type="range" id="bgmV" min="0" max="100" step="5" value="${Math.round(BGM.vol*100)}" style="flex:1"> <span id="bgmVn">${Math.round(BGM.vol*100)}</span></label>
+   <div class="small" style="opacity:.75;margin-top:4px">Мелодия сама меняется: дом и город — весёлая, приём — спокойный лаунж, ночь — тише.${BGM.cur?' Сейчас: '+BGMN[BGM.cur]+'.':''}</div></div>`);
+  $('bgmOn').onclick=e=>{e.preventDefault();musSet(!MUSON);menu();};
+  $('bgmV').oninput=e=>{const v=e.target.value/100;$('bgmVn').textContent=e.target.value;bgmVol(v);if(v>0&&!MUSON)musSet(true);};};
+
 
 </script>
 <script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}</script>

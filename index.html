@@ -3852,6 +3852,71 @@ const _dHome19=dHome;dHome=function(){const b=bG();if(b.show&&b.prev){b.show=0;c
   return _dHome19.apply(this,arguments);};
 ACH.push(['bud1','📊','Финансист','Прожить неделю, потратив не больше 380.',()=>{const P=D.bud&&D.bud.prev;return P&&((P.rent||0)+(P.food||0)+(P.tr||0)+(P.fun||0))<=380&&(P.food||0)>0;}]);
 
+/* ================= v20: ДРУЗЬЯ И НАСТАВНИК — отношения и мини-квесты ================= */
+/* Имён нет (правило проекта): только роли. Задания опираются на действия в игре, без новых медицинских фактов. */
+const FRS={uni:['🧑‍⚕️','Однокурсник'],kid:['👭','Друг детства'],nb:['🏠','Сосед']};
+function socG(){if(!D.soc)D.soc={fr:{uni:50,kid:55,nb:40},men:50,q:[],done:0,cnt:{},loan:null};return D.soc;}
+function menName(){const b=typeof BOSS!=='undefined'&&BOSS[D.stage];return b?b[1]:'Наставник';}
+function socCnt(k){return socG().cnt[k]||0;}
+/* типы заданий наставника: цель проверяется по счётчикам игры */
+const MQ={
+ pat5:{t:'Принять 5 пациентов',d:5,s:()=>D.stats.pat,n:5,rw:{xp:40,men:6}},
+ good3:{t:'3 приёма на 85+ баллов',d:6,s:()=>(D.log||[]).filter(e=>e.sc>=85).length,n:3,rw:{xp:50,rep:2,men:8}},
+ study2:{t:'2 вечера над литературой',d:5,s:()=>socCnt('study'),n:2,rw:{xp:30,men:5}},
+ sci1:{t:'Подать научную работу',d:10,s:()=>socCnt('sciSend'),n:1,c:()=>typeof sciG==='function',rw:{xp:40,rep:3,men:10}},
+ rev1:{t:'Пройти «Работу над ошибками»',d:6,s:()=>socCnt('rev'),n:1,c:()=>typeof revStart==='function'&&(D.log||[]).some(e=>e.sc<70),rw:{xp:35,men:6}},
+ sleep2:{t:'Выспаться: 2 раза лечь пораньше',d:5,s:()=>socCnt('sleep'),n:2,rw:{mood:8,men:4}}};
+const FQ={
+ fun:{t:'Встретиться с друзьями',d:5,s:()=>socCnt('fun'),n:1,rw:{mood:10,fr:10}},
+ run:{t:'Вместе на пробежку (утром или в выходной)',d:6,s:()=>typeof wkG==='function'?wkG().run:0,n:1,rw:{mood:6,fr:8}}};
+function qNew(kind,id,who){const s=socG(),Q=(kind==='men'?MQ:FQ)[id];if(!Q||s.q.some(q=>q.id===id))return null;const q={kind,id,who:who||null,t:Q.t,base:Q.s(),until:D.day+Q.d};s.q.push(q);dSave();return q;}
+function qWho(q){return q.kind==='men'?menName():FRS[q.who]?FRS[q.who][0]+' '+FRS[q.who][1]:'Друг';}
+function qProg(q){const Q=(q.kind==='men'?MQ:FQ)[q.id];return Q?Math.max(0,Q.s()-q.base):0;}
+/* проверка заданий утром */
+function socCheck(){const s=socG(),out=[];
+  for(const q of s.q.slice()){const Q=(q.kind==='men'?MQ:FQ)[q.id];if(!Q){s.q.splice(s.q.indexOf(q),1);continue;}
+    if(qProg(q)>=Q.n){const r=Q.rw;if(r.xp)D.xp+=r.xp;if(r.rep)D.rep+=r.rep;if(r.mood)D.mood+=r.mood;if(r.men)s.men=Math.min(100,s.men+r.men);if(r.fr&&q.who)s.fr[q.who]=Math.min(100,s.fr[q.who]+r.fr);
+      s.done++;s.q.splice(s.q.indexOf(q),1);out.push(`✅ Задание «${q.t}» (${qWho(q)}) выполнено${r.xp?`: +${r.xp} XP`:''}.`);}
+    else if(D.day>q.until){s.q.splice(s.q.indexOf(q),1);if(q.kind==='men')s.men=Math.max(0,s.men-4);else if(q.who)s.fr[q.who]=Math.max(0,s.fr[q.who]-5);out.push(`⌛ Не успели: «${q.t}» (${qWho(q)}).`);}}
+  if(s.loan&&D.day>=s.loan.at){const L=s.loan;s.loan=null;if(L.back){D.money+=L.amt;s.fr[L.who]=Math.min(100,s.fr[L.who]+6);out.push(`💸 ${FRS[L.who][1]} вернул долг: +${L.amt}.`);}else{s.fr[L.who]=Math.max(0,s.fr[L.who]-3);out.push(`💸 ${FRS[L.who][1]} просит подождать с долгом ещё неделю.`);s.loan={...L,at:D.day+7,back:true};}}
+  if(out.length){dClamp();dSave();}return out;}
+const _dHome20=dHome;dHome=function(){const m=socCheck();if(m.length){const t=m.join(' ');if(typeof wOn==='function'&&wOn())setTimeout(()=>toast(t,'good',6000),2200);else D.msg=(D.msg?D.msg+'<br>':'')+t;}
+  return _dHome20.apply(this,arguments);};
+/* счётчики действий */
+const _night20=night;night=function(e){const id=e&&e[0],s=socG(),d0=D.day;const r=_night20(e);
+  if(D.day>d0){if(id==='study'||id==='sleep')s.cnt[id]=(s.cnt[id]||0)+1;if(id==='fun'){s.cnt.fun=(s.cnt.fun||0)+1;const k=pick(Object.keys(FRS));s.fr[k]=Math.min(100,s.fr[k]+4);}dSave();}return r;};
+if(typeof sciEthics==='function'){const _se20=sciEthics;sciEthics=function(next){return _se20(()=>{const s=socG();s.cnt.sciSend=(s.cnt.sciSend||0)+1;next();});};}
+if(typeof revStart==='function'){const _rv20=revStart;revStart=function(){const s=socG();s.cnt.rev=(s.cnt.rev||0)+1;dSave();return _rv20.apply(this,arguments);};}
+/* случайные события с друзьями и наставником */
+EVENTS.push(
+ {id:'menQ',t:'📞 Звонит наставник',c:()=>D.stage!=='clinic'&&socG().q.filter(q=>q.kind==='men').length<2,get d(){return `${menName()}: «Есть для вас задание. Справитесь — будет польза и для аттестации, и для репутации».`;},
+  o:[['Взять задание',()=>{const ids=Object.keys(MQ).filter(k=>!MQ[k].c||MQ[k].c());const q=qNew('men',pick(ids));if(q)toast('📌 Задание: '+q.t,'good',2600);}],['Сейчас не до этого (−отношения)',()=>{socG().men=Math.max(0,socG().men-3);}]]},
+ {id:'frLoan',t:'💸 Друг просит в долг',c:()=>D.money>=80&&!socG().loan,d:'Однокурсник просит 50 до следующей недели: «Не хватает на аренду, выручи!»',
+  o:[['Дать 50',()=>{D.money-=50;const s=socG();s.fr.uni=Math.min(100,s.fr.uni+5);s.loan={who:'uni',amt:50,at:D.day+5,back:Math.random()<.75};}],['Отказать (−отношения)',()=>{socG().fr.uni=Math.max(0,socG().fr.uni-6);}]]},
+ {id:'frBday',t:'🎂 День рождения друга',d:'Сегодня у друга детства день рождения. Вечером собираются в чайхане.',
+  o:[['Купить подарок (−💰30, +настроение)',()=>{D.money-=30;D.mood+=8;const s=socG();s.fr.kid=Math.min(100,s.fr.kid+10);}],['Поздравить по телефону',()=>{D.mood+=2;socG().fr.kid=Math.max(0,socG().fr.kid-2);}]]},
+ {id:'frAdv',t:'📱 Сосед просит совет',d:'Сосед пишет: «У меня сыпь на руках, чешется. Скажи, какую мазь купить? Фото скину».',
+  o:[['Пригласить на очный осмотр',()=>{D.rep+=1;const s=socG();s.fr.nb=Math.min(100,s.fr.nb+3);toast('Верно: без осмотра диагноз не ставят, а лечение не назначают','good',2600);}],
+     ['Назвать гормональную мазь по фото',()=>{D.rep-=2;socG().fr.nb=Math.max(0,socG().fr.nb-4);toast('Ошибка: назначение по фото без осмотра может навредить и смазать картину болезни','bad',3000);}]]},
+ {id:'frRun',t:'🏃 Друг зовёт на пробежку',c:()=>typeof wkG==='function'&&!socG().q.some(q=>q.id==='run'),d:'Друг детства: «Давай бегать вместе! Хоть раз на неделе».',
+  o:[['Договорились',()=>{qNew('fr','run','kid');}],['Нет времени',()=>{}]]},
+ {id:'frMeet',t:'☕ Сообщение в чате',c:()=>!socG().q.some(q=>q.id==='fun'),d:'Однокурсник: «Сто лет не виделись! Соберёмся на неделе?»',
+  o:[['Конечно (задание: встреча)',()=>{qNew('fr','fun','uni');}],['Может, потом',()=>{socG().fr.uni=Math.max(0,socG().fr.uni-2);}]]});
+/* экран отношений и заданий */
+function socScreen(back){const s=socG();back=back||dHome;const bar=v=>`<span style="display:inline-block;width:90px;height:8px;background:#e2eeec;border-radius:4px;vertical-align:middle;overflow:hidden"><span style="display:block;height:100%;width:${v}%;background:${v<30?'#d9534f':'#2fa596'}"></span></span>`;
+  let h=`<div class="card"><h2>🤝 Друзья и наставник</h2>
+   <div class="client"><div>🎓 ${menName()} ${bar(s.men)} <b>${s.men}</b></div>${Object.keys(FRS).map(k=>`<div>${FRS[k][0]} ${FRS[k][1]} ${bar(s.fr[k])} <b>${s.fr[k]}</b></div>`).join('')}</div>
+   <p><b>Задания</b></p>`;
+  if(!s.q.length)h+='<p class="small">Сейчас заданий нет. Их дают наставник и друзья — звонками и сообщениями по утрам.</p>';
+  for(const q of s.q){const Q=(q.kind==='men'?MQ:FQ)[q.id];if(!Q)continue;const p=Math.min(Q.n,qProg(q));
+    h+=`<div class="client"><div><b>${q.t}</b></div><div class="small">${qWho(q)} · ${p}/${Q.n} · до дня ${q.until}</div></div>`;}
+  h+=`<p class="small">Выполнено заданий: ${s.done}.</p><div class="row"><button class="btn alt" id="soB">← Назад</button></div></div>`;
+  dShow(h);$('soB').onclick=()=>back();}
+const _dEvening20=dEvening;dEvening=function(){_dEvening20();const r=$('eFin');if(!r)return;r.parentNode.insertAdjacentHTML('beforebegin',`<div class="row"><button class="btn alt" id="eSoc">🤝 Друзья и наставник${socG().q.length?' ('+socG().q.length+')':''}</button></div>`);$('eSoc').onclick=()=>socScreen(dEvening);};
+if(typeof wLaptop==='function'){const _wl20=wLaptop;wLaptop=function(){_wl20();const b=$('lAch');if(!b)return;b.insertAdjacentHTML('beforebegin',btn('lSoc','🤝 Друзья и наставник',`Заданий: ${socG().q.length}`));$('lSoc').onclick=()=>socScreen(wLaptop);};}
+ACH.push(['soc3','🤝','Надёжный','Выполнить 3 задания друзей и наставника.',()=>socG().done>=3],
+ ['men80','🎓','Любимый ординатор','Отношения с наставником 80+.',()=>socG().men>=80]);
+
 
 </script>
 <script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}</script>

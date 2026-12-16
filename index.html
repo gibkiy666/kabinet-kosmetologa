@@ -1947,10 +1947,10 @@ function rPerson(c,x,a,now,isDoc,sit){const L=isDoc?docLook():a.look;const base=
   if(!isDoc&&L.spot==='body'){c.fillStyle=L.lc;c.beginPath();c.arc(3,ty+12,3,0,7);c.fill();}
   /* руки */
   c.strokeStyle=L.cloth;c.lineWidth=5;const wave=a.emo==='happy'&&!a.moving?Math.sin(now/180)*.35:0;
-  c.beginPath();c.moveTo(-9,ty+5);c.lineTo(-13,ty+18);c.lineTo(-10,ty+28);c.stroke();
-  let hx=12,hy=ty+28;if(isDoc&&a.tool){hx=18;hy=ty+8;}else if(wave){hx=14+Math.cos(wave)*4;hy=ty-4;}
+  const sw=a.moving?Math.sin(a.walk||0)*5:0;c.beginPath();c.moveTo(-9,ty+5);c.lineTo(-13-sw*.5,ty+18);c.lineTo(-10-sw,ty+28);c.stroke();
+  let hx=12+sw,hy=ty+28;if(isDoc&&a.tool){hx=18;hy=ty+8;}else if(wave){hx=14+Math.cos(wave)*4;hy=ty-4;}
   c.beginPath();c.moveTo(9,ty+5);c.lineTo(isDoc&&a.tool?16:13,isDoc&&a.tool?ty+12:ty+18);c.lineTo(hx,hy);c.stroke();
-  c.fillStyle=skin;c.beginPath();c.arc(-10,ty+29,2.6,0,7);c.arc(hx,hy+1,2.6,0,7);c.fill();
+  c.fillStyle=skin;c.beginPath();c.arc(-10-sw,ty+29,2.6,0,7);c.arc(hx,hy+1,2.6,0,7);c.fill();
   if(!isDoc&&L.spot==='arm'){c.fillStyle=L.lc;c.beginPath();c.arc(-11,ty+24,2.2,0,7);c.fill();}
   if(isDoc&&a.tool==='dermo'){c.fillStyle='#333';c.fillRect(hx-1,hy-9,4,10);c.fillStyle='#9fe3ff';c.beginPath();c.arc(hx+1,hy-10,3.2,0,7);c.fill();c.fillStyle='rgba(180,240,255,.35)';c.beginPath();c.moveTo(hx+1,hy-10);c.lineTo(hx+26,hy-20);c.lineTo(hx+26,hy-2);c.closePath();c.fill();}
   if(isDoc&&a.tool==='wood'){c.fillStyle='#444';c.fillRect(hx-3,hy-6,10,6);c.fillStyle='rgba(150,110,255,.35)';c.beginPath();c.moveTo(hx+6,hy-6);c.lineTo(hx+30,hy-18);c.lineTo(hx+30,hy+4);c.closePath();c.fill();}
@@ -2455,7 +2455,7 @@ function wGo(n,tx,ty,allowEnd,cb){const p=wPath(Math.round(n.fx),Math.round(n.fy
 function wStepActor(n,dt){if(n.path.length){const [tx,ty]=n.path[0];const dx=tx-n.fx,dy=ty-n.fy,d=Math.hypot(dx,dy),s=n.sp*dt;
     const sx=(dx-dy);if(Math.abs(sx)>.01)n.dir=sx>0?1:-1;
     if(d<=s){n.fx=tx;n.fy=ty;n.path.shift();if(!n.path.length&&n.cb){const f=n.cb;n.cb=null;f();}}else{n.fx+=dx/d*s;n.fy+=dy/d*s;}n.moving=true;n.walk+=dt*10;}else n.moving=false;}
-function wPerson(c,n,now){const [a,b]=iso(n.fx+.5,n.fy+.5);c.save();c.translate(a,b);c.scale(.62,.62);c.translate(0,-126+(n.sit?10:0));
+function wPerson(c,n,now){const [a,b]=iso(n.fx+.5,n.fy+.5);if(typeof gfxShadow==='function')gfxShadow(c,a,b,n);c.save();c.translate(a,b);c.scale(.62,.62);c.translate(0,-126+(n.sit?10:0));
   rPerson(c,0,n,now,n.role==='pl',n.sit||0);c.restore();
   if(n.role==='pl'){c.fillStyle='rgba(31,143,133,.9)';c.beginPath();c.moveTo(a-5,b-64);c.lineTo(a+5,b-64);c.lineTo(a,b-58);c.closePath();c.fill();}}
 function wBub(c,n){if(!n.bub||n.bub.until<WS.t)return;const [a,b]=iso(n.fx+.5,n.fy+.5);c.save();c.font='11px sans-serif';const words=n.bub.t.split(' ');const lines=[];let cur='';
@@ -2494,7 +2494,7 @@ function wDraw(now){const cv=$('wld'),c=cv.getContext('2d'),Z=WS.zoom*WS.dpr;con
   c.font='bold 11px sans-serif';c.textAlign='center';for(const [x,y,t] of WS.map.labels){if(!vis(x,y))continue;const [a,bb]=iso(x,y);const w=c.measureText(t).width+12;c.fillStyle='rgba(255,255,255,.8)';c.beginPath();c.roundRect(a-w/2,bb-12,w,17,8);c.fill();c.fillStyle='#1f4f4b';c.fillText(t,a,bb+1);}c.textAlign='left';
   for(const n of act)wBub(c,n);
   c.setTransform(1,0,0,1,0,0);
-  if(D.phase==='evening'&&WS.id==='home'){c.fillStyle='rgba(20,25,70,.28)';c.fillRect(0,0,cv.width,cv.height);}
+  if(typeof gfxLight==='function'&&!D.gfxOff){if(WS.id!=='city')gfxLight(c,cv,now);}else if(D.phase==='evening'&&WS.id==='home'){c.fillStyle='rgba(20,25,70,.28)';c.fillRect(0,0,cv.width,cv.height);}
   if(WS.fade>0){c.fillStyle=`rgba(10,20,20,${WS.fade})`;c.fillRect(0,0,cv.width,cv.height);}}
 function wLowWall(c,x,y){const g=WS.grid;const back=(y===0||x===0);if(back)return;wBox(c,x,y,y===g.length-1||x===g[0].length-1?8:16,'#9fc2bb','#86aba4','#7a9f98',0);}
 /* ---------- ввод ---------- */
@@ -3151,8 +3151,8 @@ const _wDrawObj10=wDrawObj;wDrawObj=function(c,ch,x,y,now){if(WS.id!=='city')ret
   _wDrawObj10(c,ch,x,y,now);};
 const _wDraw10=wDraw;wDraw=function(now){_wDraw10(now);if(WS.id!=='city'||!WS.on)return;const cv=$('wld'),c=cv.getContext('2d'),Z=WS.zoom*WS.dpr;c.save();c.setTransform(Z,0,0,Z,cv.width/2-WS.cx*Z,cv.height/2-WS.cy*Z);
   for(const [lane,sp,col,off] of [[4.3,2.2,'#d0504a',0],[5.3,-1.6,'#5b8def',7]]){let fx=((now/1000*sp+off)%22+22)%22-2;const [a,b]=iso(fx,lane);c.fillStyle='rgba(0,0,0,.2)';c.beginPath();c.ellipse(a,b+4,20,7,0,0,7);c.fill();
-    c.fillStyle=col;c.beginPath();c.roundRect(a-18,b-14,36,16,5);c.fill();c.fillStyle='#cfe8f5';c.fillRect(a-9,b-20,18,7);c.fillStyle='#222';c.beginPath();c.arc(a-10,b+2,4,0,7);c.arc(a+10,b+2,4,0,7);c.fill();}
-  c.restore();};
+    c.fillStyle=col;c.beginPath();c.roundRect(a-18,b-14,36,16,5);c.fill();c.fillStyle='#cfe8f5';c.fillRect(a-9,b-20,18,7);c.fillStyle='#222';c.beginPath();c.arc(a-10,b+2,4,0,7);c.arc(a+10,b+2,4,0,7);c.fill();if(typeof gfxCar==='function')gfxCar(c,a,b,sp);}
+  c.restore();if(typeof gfxLight==='function'&&!D.gfxOff)gfxLight(c,cv,now);};
 function cityGoCenter(){const forced=isWork()&&D.mood<=5,block=D.stage==='res'&&D.ct&&D.ct.block;
   if(isWork()&&!forced&&!block&&!(D.stage==='res'&&D.day>=29&&D.xp>=600&&D.day>=D.examAt&&ctOwe()<=0)&&!(D.stage==='poly'&&D.money+D.savings>=ECON.clinicNeed&&D.rep>=65)){WS.fade=1;setTimeout(()=>startShift(D.stage==='clinic'?'clinic':'work'),250);}else wCards();}
 function wCity(spawn){wLoad('city');const [sx,sy]=spawn||[2,2];WS.pl=wMk({role:'pl',fx:sx,fy:sy,emo:D.energy<25?'tired':'calm',dir:1});const [a,b]=iso(sx,sy);WS.cx=a;WS.cy=b;
@@ -3672,6 +3672,82 @@ if(typeof wObjAct==='function'){const _wo15=wObjAct;wObjAct=function(ch,x,y){
 if(typeof wTipText==='function'){const _wt15=wTipText;wTipText=function(){if(typeof WS!=='undefined'&&WS.id==='city'&&D.phase==='morning'&&!isWork())return 'Выходной: пробежка у деревьев в парке, чайхана или домой — отдыхать.';return _wt15();};}
 if(typeof wHud==='function'){const _wh15=wHud;wHud=function(){_wh15();const t=$('wTip');if(!t)return;const k=wkG(),c=wkConc();
   t.insertAdjacentHTML('beforebegin',`<div style="font-size:12px">🧠 ${c}${c<50?' ⚠':''} · 💪 ${k.fit}${k.streak>=6?' · без выходного '+k.streak+' дн.':''}</div>`);};}
+
+/* ================= v17: графика — тени, свет по времени суток, погода, интерфейс ================= */
+const GFX={key:'',cv:null,parts:[],pKind:''};
+/* время суток для освещения: утро / день / вечер / ночь (ночное дежурство) */
+function gfxTod(){if(D.shift&&D.shift.kind==='ward')return 'night';if(D.phase==='evening')return WS.id==='city'?'night':'evening';if(D.phase==='morning')return 'morning';return 'day';}
+/* мягкая тень под человечком */
+function gfxShadow(c,a,b,n){if(D.gfxOff)return;c.fillStyle='rgba(20,30,30,.2)';c.beginPath();c.ellipse(a+2,b+1,n.sit?15:12,n.sit?6:5,0,0,7);c.fill();}
+/* фары машин ночью */
+function gfxCar(c,a,b,sp){if(D.gfxOff||gfxTod()!=='night')return;const d=sp>0?1:-1;const g=c.createRadialGradient(a+d*26,b-4,2,a+d*26,b-4,30);g.addColorStop(0,'rgba(255,235,160,.55)');g.addColorStop(1,'rgba(255,235,160,0)');c.fillStyle=g;c.beginPath();c.ellipse(a+d*30,b-2,30,12,0,0,7);c.fill();}
+/* слой света: строится один раз на смену времени/карты/погоды/размера, дальше только drawImage */
+function gfxBuild(w,h,tod,out,wx){const oc=document.createElement('canvas');oc.width=w;oc.height=h;const c=oc.getContext('2d');
+  let tint=null,vig=.16;
+  if(tod==='morning'){tint='rgba(255,186,120,.10)';vig=.18;}
+  else if(tod==='day'){tint=out?null:'rgba(255,250,235,.03)';vig=.12;}
+  else if(tod==='evening'){tint='rgba(255,140,60,.12)';vig=.38;}
+  else if(tod==='night'){tint=out?'rgba(18,26,70,.42)':'rgba(20,30,80,.22)';vig=out?.5:.4;}
+  if(wx==='rain'&&tod!=='night'){c.fillStyle='rgba(50,70,100,'+(out?.16:.07)+')';c.fillRect(0,0,w,h);}
+  if(wx==='cloud'&&out&&tod!=='night'){c.fillStyle='rgba(90,100,110,.08)';c.fillRect(0,0,w,h);}
+  if(tint){c.fillStyle=tint;c.fillRect(0,0,w,h);}
+  const r=Math.hypot(w,h)/2,g=c.createRadialGradient(w/2,h*.46,r*.35,w/2,h/2,r);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,`rgba(5,12,18,${vig})`);c.fillStyle=g;c.fillRect(0,0,w,h);
+  return oc;}
+function gfxLight(c,cv,now){const tod=gfxTod(),out=WS.id==='city',wx=D.wx||'sun';const key=[cv.width,cv.height,tod,out,wx].join('|');
+  if(GFX.key!==key){GFX.key=key;GFX.cv=gfxBuild(cv.width,cv.height,tod,out,wx);}
+  c.save();c.setTransform(1,0,0,1,0,0);
+  /* утром — косые солнечные лучи из окон (только в ясную погоду в помещении) */
+  if(!out&&tod==='morning'&&wx==='sun'){c.globalCompositeOperation='lighter';const t=(now/9000)%1;c.fillStyle='rgba(255,220,150,.035)';for(let i=0;i<3;i++){const x=cv.width*(.15+i*.33)+Math.sin(now/3000+i)*6;c.beginPath();c.moveTo(x,0);c.lineTo(x+cv.width*.08,0);c.lineTo(x+cv.width*.22,cv.height);c.lineTo(x+cv.width*.1,cv.height);c.closePath();c.fill();}c.globalCompositeOperation='source-over';}
+  c.drawImage(GFX.cv,0,0);
+  if(out)gfxWeather(c,cv,now);
+  /* ночью в городе — круг света вокруг врача (фонарик телефона) */
+  if(out&&tod==='night'){c.globalCompositeOperation='lighter';const x=cv.width/2,y=cv.height/2+20*WS.dpr,R=110*WS.zoom*WS.dpr,g=c.createRadialGradient(x,y,4,x,y,R);g.addColorStop(0,'rgba(255,230,170,.18)');g.addColorStop(1,'rgba(255,230,170,0)');c.fillStyle=g;c.fillRect(x-R,y-R,R*2,R*2);c.globalCompositeOperation='source-over';}
+  c.restore();}
+/* дождь и снег на улице: частицы в экранных координатах, не больше 70 штук */
+function gfxWeather(c,cv,now){const wx=D.wx;if(wx!=='rain'&&wx!=='snow'){GFX.parts=[];return;}const w=cv.width,h=cv.height,s=WS.dpr;
+  if(GFX.pKind!==wx||!GFX.parts.length){GFX.pKind=wx;GFX.parts=[];const N=wx==='rain'?70:55;for(let i=0;i<N;i++)GFX.parts.push({x:Math.random()*w,y:Math.random()*h,v:.6+Math.random()*.6,p:Math.random()*7});GFX.last=now;}
+  const dt=Math.min(.05,(now-(GFX.last||now))/1000);GFX.last=now;
+  if(wx==='rain'){c.strokeStyle='rgba(200,220,240,.55)';c.lineWidth=1.2*s;c.beginPath();for(const p of GFX.parts){p.y+=dt*h*1.1*p.v;p.x-=dt*60*s*p.v;if(p.y>h){p.y=-10;p.x=Math.random()*w*1.1;}if(p.x<0)p.x+=w;c.moveTo(p.x,p.y);c.lineTo(p.x-3*s,p.y+12*s*p.v);}c.stroke();}
+  else{c.fillStyle='rgba(255,255,255,.85)';c.beginPath();for(const p of GFX.parts){p.y+=dt*h*.12*p.v;p.x+=Math.sin(now/900+p.p)*.4*s;if(p.y>h){p.y=-6;p.x=Math.random()*w;}const r=(1.2+p.v*1.4)*s;c.moveTo(p.x+r,p.y);c.arc(p.x,p.y,r,0,7);}c.fill();}}
+/* тени от мебели (свет сверху слева) и свечение ламп вечером */
+const _wDrawObj16=wDrawObj;wDrawObj=function(c,ch,x,y,now){
+  if(!D.gfxOff&&ch!=='#'&&ch!=='.'&&ch!=='D'&&ch!=='E'){const m=WOBJ[WS.id],o=m&&m[ch],h=o&&o[1]||0;
+    if(h>=8){const s=Math.min(.7,h/70),i=.1,p=[iso(x+i,y+i),iso(x+1-i+s,y+i),iso(x+1-i+s,y+1-i+s*.35),iso(x+i,y+1-i+s*.35)];
+      c.fillStyle='rgba(20,30,30,.11)';c.beginPath();p.forEach(([a,b],k)=>k?c.lineTo(a,b):c.moveTo(a,b));c.closePath();c.fill();}}
+  _wDrawObj16(c,ch,x,y,now);
+  if(!D.gfxOff&&ch==='L'){const t=gfxTod();if(t==='evening'||t==='night'){const o=WOBJ[WS.id]&&WOBJ[WS.id].L;const [a,b]=iso(x+.5,y+.5),hy=b-(o?o[1]:30)-4;const g=c.createRadialGradient(a,hy,2,a,hy,46);g.addColorStop(0,'rgba(255,225,150,.45)');g.addColorStop(1,'rgba(255,225,150,0)');c.fillStyle=g;c.beginPath();c.arc(a,hy,46,0,7);c.fill();}}};
+/* запечённый слой: мягкое затенение пола у стен и блик на верхнем крае стены */
+const _wBake16=wBake;wBake=function(id){const r=_wBake16(id);try{if(D.gfxOff||!r||!r.cv)return r;const m=WMAPS[id],rows=m.rows,c=r.cv.getContext('2d'),ox=r.ox,oy=r.oy;
+  const wall=(x,y)=>!rows[y]||rows[y][x]===undefined||rows[y][x]==='#';
+  const strip=(p0,p1,q0,q1)=>{const g=c.createLinearGradient((p0[0]+p1[0])/2+ox,(p0[1]+p1[1])/2+oy,(q0[0]+q1[0])/2+ox,(q0[1]+q1[1])/2+oy);g.addColorStop(0,'rgba(10,30,30,.16)');g.addColorStop(1,'rgba(10,30,30,0)');
+    c.fillStyle=g;c.beginPath();c.moveTo(p0[0]+ox,p0[1]+oy);c.lineTo(p1[0]+ox,p1[1]+oy);c.lineTo(q1[0]+ox,q1[1]+oy);c.lineTo(q0[0]+ox,q0[1]+oy);c.closePath();c.fill();};
+  for(let y=1;y<rows.length;y++)for(let x=1;x<rows[y].length;x++){if(wall(x,y))continue;
+    if(wall(x,y-1))strip(iso(x,y),iso(x+1,y),iso(x,y+.4),iso(x+1,y+.4));
+    if(wall(x-1,y))strip(iso(x,y),iso(x,y+1),iso(x+.4,y),iso(x+.4,y+1));}
+  if(id!=='city'){const Wd=rows[0].length,H=rows.length,wallH=58;c.strokeStyle='rgba(255,255,255,.55)';c.lineWidth=2;c.beginPath();
+    let [a,b]=iso(1,1);c.moveTo(a+ox,b+oy-wallH);[a,b]=iso(Wd,1);c.lineTo(a+ox,b+oy-wallH);[a,b]=iso(1,1);c.moveTo(a+ox,b+oy-wallH);[a,b]=iso(1,H);c.lineTo(a+ox,b+oy-wallH);c.stroke();
+    /* плинтус */
+    c.strokeStyle='rgba(60,90,85,.35)';c.lineWidth=3;c.beginPath();[a,b]=iso(1,1);c.moveTo(a+ox,b+oy-1);[a,b]=iso(Wd,1);c.lineTo(a+ox,b+oy-1);[a,b]=iso(1,1);c.moveTo(a+ox,b+oy-1);[a,b]=iso(1,H);c.lineTo(a+ox,b+oy-1);c.stroke();}
+  }catch(e){}return r;};
+/* перестроить запечённый слой при смене режима графики */
+function gfxRebake(){if(typeof WS!=='undefined'&&WS.id&&WMAPS[WS.id]){WS.static=wBake(WS.id);GFX.key='';}}
+/* интерфейс карточек: глубже тени, мягкие градиенты, отклик кнопок */
+(function(){const st=document.createElement('style');st.textContent=`
+.card{border-top:4px solid #2fa596;background:linear-gradient(180deg,#ffffff 0%,#f9fcfb 100%)}
+.card h2{letter-spacing:.01em}
+.pbtn{background:linear-gradient(180deg,#fbfefd,#f1f8f6);box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 2px 6px rgba(20,60,55,.06)}
+.btn{box-shadow:0 2px 0 rgba(0,0,0,.12),0 4px 12px rgba(31,143,133,.22);transition:transform .12s,box-shadow .12s,filter .12s;background:linear-gradient(180deg,#26a093,#1c8277)}
+.btn.alt{background:linear-gradient(180deg,#f1f7f6,#e1ebea);box-shadow:0 2px 0 rgba(0,0,0,.06)}
+.btn.red{background:linear-gradient(180deg,#d1534d,#b23c37)}
+.btn:active{transform:translateY(1px) scale(.98);box-shadow:0 1px 0 rgba(0,0,0,.12)}
+.ts{animation:tsIn .3s cubic-bezier(.2,1.2,.4,1) both;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+@keyframes tsIn{from{opacity:0;transform:translateY(-10px) scale(.96)}to{opacity:1;transform:none}}
+#whud > div > div:first-child{box-shadow:0 6px 18px rgba(0,0,0,.25);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.12)}
+#top{background:linear-gradient(90deg,#1b4744,#22605a);box-shadow:0 2px 8px rgba(0,0,0,.2);position:relative;z-index:6}
+@media (prefers-reduced-motion:reduce){.ts{animation:none!important}}`;document.head.appendChild(st);})();
+/* переключатель в меню */
+const _menu16=menu;menu=function(){_menu16();const a=$('mStep')||$('mWT');if(!a)return;a.insertAdjacentHTML('afterend',` · <a href="#" id="mGfx" style="color:#1f6f68">Свет и тени: ${D.gfxOff?'выкл':'вкл'}</a>`);
+  $('mGfx').onclick=e=>{e.preventDefault();D.gfxOff=!D.gfxOff;dSave();gfxRebake();menu();};};
 
 
 </script>

@@ -2306,7 +2306,7 @@ function apRender(){const t=A.t,p=A.p;let h='';const keep=A.lastSt===A.st?$('ov'
   if($('apc'))drawCase($('apc'),{t,seed:p.seed},A.view);
   for(const b of document.querySelectorAll('#ov [data-st]'))b.onclick=()=>{A.st=+b.dataset.st;apRender();};
   for(const b of document.querySelectorAll('#ov [data-q]'))b.onclick=()=>{const i=+b.dataset.q;tick(1);SND.tick();
-    roomSay('doc',t.hx[i][0],1400);if(D.energy<20&&!A.missed.includes(i)&&Math.random()<.35){A.missed.push(i);roomEmo('doc','tired');roomSay('pat','…(вы задремали и не расслышали)',2500,900);toast('Вы устали и прослушали ответ','bad',1500);}else{A.asked.push(i);roomSay('pat',t.hx[i][1],5200,900);}apRender();};
+    roomSay('doc',t.hx[i][0],1400);if(!A.missed.includes(i)&&Math.random()<(typeof wkMiss==='function'?wkMiss():(D.energy<20?.35:0))){A.missed.push(i);roomEmo('doc','tired');roomSay('pat','…(вы задремали и не расслышали)',2500,900);toast('Вы устали и прослушали ответ','bad',1500);}else{A.asked.push(i);roomSay('pat',t.hx[i][1],5200,900);}apRender();};
   for(const b of document.querySelectorAll('#ov [data-x]'))b.onclick=()=>{const k=b.dataset.x;tick(2);SND.tick();A.ex.push(k);roomDocTo('exam',k==='dermo'?'dermo':k==='wood'?'wood':'glove');roomEmo('pat','calm');roomSay('doc',{dermo:'Посмотрю под дерматоскопом.',wood:'Выключим свет, лампа Вуда.',nodes:'Прощупаю лимфоузлы.',mucosa:'Откройте рот, покажите ладони.',scrape:'Немного поскоблю, не больно.',iodine:'Нанесу йод, проверим.',dgraph:'Проведу шпателем по коже.'}[k]||'Посмотрим поближе.',2400);if(k==='dermo'||k==='wood')A.view=k;apRender();};
   for(const b of document.querySelectorAll('#ov [data-v]'))b.onclick=()=>{A.view=b.dataset.v;apRender();};
   if($('apLook'))$('apLook').onclick=()=>{tick(2);A.look=true;roomDocTo('exam','glove');roomSay('doc','Покажите, где высыпания.',2200);roomSay('pat','Вот здесь, доктор.',2200,1200);apRender();};
@@ -2329,7 +2329,7 @@ function apEnd(){const t=A.t;if(!A.dx){toast('Сначала поставьте 
   core.filter(i=>!A.tx.includes(i)).forEach(i=>notes.push('Не назначено: '+t.tx[i][0]));if(alts.length&&!alts.some(i=>A.tx.includes(i)))notes.push('Не назначено основное лечение: '+alts.map(i=>t.tx[i][0]).join(' или '));
   let harm=0;for(const i of A.tx){const x=t.tx[i];if(x[1]==='bad'){sc-=5;notes.push('✗ '+x[0]+' — '+x[2]);}if(x[1]==='harm'){sc-=15;harm++;A.cx=A.cx||x[2];notes.push('<b>⚠ Опасно:</b> '+x[0]+' — '+x[2]);}}
   if(A.min>20){sc-=Math.min(10,A.min-20);notes.push(`Приём затянулся на ${A.min-20} мин.`);}
-  if(D.energy<25){sc*=.9;notes.push('Усталость снизила качество работы (−10%).');}
+  if(D.energy<25){sc*=.9;notes.push('Усталость снизила качество работы (−10%).');}if(typeof wkPen==='function')sc=wkPen(sc,notes);
   sc=clamp(Math.round(sc),0,100);const txOk=hit===need&&!harm;
   D.stats.pat++;if(dxOk)D.stats.dxOk++;if(harm)D.stats.harm++;if(D.stage==='res'&&D.ct&&!D.ct.done){D.ct.sc.push(sc);if(harm)D.ct.harm++;}
   D.stats.cases=D.stats.cases||{};if(dxOk)D.stats.cases[t.dx]=1;if(sc===100)D.stats.perfect=(D.stats.perfect||0)+1;D.stats.best[A.p.cid]=Math.max(D.stats.best[A.p.cid]||0,sc);
@@ -3593,6 +3593,85 @@ returningCase=(f=>function(cl){return cVoice(f(cl),true);})(returningCase);
 HELLO.push('Ассалому алайкум!','Здравствуйте, я не опоздала?','Добрый день! Я по записи, на консультацию.','Здравствуйте, мне вас очень хвалили.','Привет! Подруга к вам записала.','Здравствуйте… я первый раз у косметолога.');
 PAIN.push('Ой-ой!','Потерплю…','Мм, чувствительно','Так и должно быть?','Ай, ну аккуратнее!');
 JOY.push('Как в спа','Чувствую себя королевой','Ещё бы так полчасика','Вот это руки!','Засыпаю…');
+
+/* ================= НЕДЕЛЯ, КОНЦЕНТРАЦИЯ, ОТДЫХ И СПОРТ (d15) ================= */
+const WK={gym:15,trip:40};
+function wkG(){const def={streak:0,fit:10,run:0,gym:0,sun:0,h:{},w:0,sport:0,jog:0,note:''};
+  if(!D.wk||typeof D.wk!=='object')D.wk=def;else for(const x in def)if(D.wk[x]===undefined)D.wk[x]=def[x];return D.wk;}
+/* концентрация: энергия, настроение, форма, недосып и дни без выходного */
+function wkConc(){const k=wkG();return clamp(Math.round(D.energy*.55+D.mood*.25+20+k.fit*.1-Math.max(0,k.streak-5)*10-D.debt*2),0,100);}
+function wkMiss(){const c=wkConc();return Math.max(D.energy<20?.35:0,c<35?.3:c<50?.12:0);}
+function wkPen(sc,notes){const k=wkG();if(k.streak>=6){notes.push(`Вы работаете ${k.streak+1}-й день подряд без выходного (−5%).`);sc*=.95;}
+  else if(wkConc()<35){notes.push('Низкая концентрация: вы рассеянны (−5%).');sc*=.95;}return sc;}
+function wkFit(n){const k=wkG();k.fit=clamp(k.fit+n,0,100);k.sport=D.day;}
+/* отметка «сегодня работал» */
+const _ss15=startShift;startShift=function(){wkG().w=1;return _ss15.apply(this,arguments);};
+if(typeof wardStart==='function'){const _wa15=wardStart;wardStart=function(){wkG().w=1;return _wa15.apply(this,arguments);};}
+if(typeof nsStart==='function'){const _ns15=nsStart;nsStart=function(){wkG().w=1;return _ns15.apply(this,arguments);};}
+/* шкалы */
+const _dSt15=dStats;dStats=function(){const s=_dSt15(),k=wkG(),c=wkConc();
+  const add=dBar('🧠 Концентрация',c,c<35?'#d9443f':c<50?'#f08a3c':'#8b7ad8',c<35?c+'/100 · риск ошибок высокий':c<50?c+'/100 · риск ошибок':'')+
+   `<div style="font-size:13px">💪 Спортивная форма <b>${k.fit}</b>/100 · 🗓 ${k.streak?`работаете ${k.streak} дн. подряд`:'отдохнувший'}</div>`;
+  const i=s.lastIndexOf('</div>');return s.slice(0,i)+add+s.slice(i);};
+/* календарь недели */
+function wkCal(){const k=wkG(),t=wd(),st=D.day-t,SH=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];let c='';
+  for(let i=0;i<7;i++){const dn=st+i,past=dn<D.day,today=dn===D.day,h=k.h[dn];
+    const ic=past?(h==='w'?'💼':h==='s'?'🏃':h==='r'?'🛋':'·'):i<5?'🏥':i===5?'🚑':'🛌';
+    let m='';if(i===4&&D.stage==='poly')m+='💵';if(i===6){if(D.stage==='res'&&D.ct&&!D.ct.done)m+='🎓';if(!D.parents)m+='🏠';if(D.stage==='clinic')m+='🧾';}
+    c+=`<div style="text-align:center;border-radius:9px;padding:4px 0;font-size:11px;line-height:1.35;background:${today?'#2fa596':past?'#eef3f2':i>4?'#fdf3e0':'#e2eeec'};color:${today?'#fff':'#234'};${today?'font-weight:700':''}${past?';opacity:.7':''}"><div>${SH[i]}</div><div style="font-size:15px">${ic}</div><div style="min-height:13px">${m}</div></div>`;}
+  return `<div style="margin:6px 0 4px"><div style="font-size:12px;color:#557;margin-bottom:3px">🗓 Неделя ${Math.floor((D.day-1)/7)+1}</div><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px">${c}</div>
+  <div style="font-size:11px;color:#667;margin-top:3px">Пн–Пт приём · Сб дежурство или подработка · Вс выходной${D.stage==='poly'?' · 💵 зарплата':''}${D.stage==='res'&&D.ct&&!D.ct.done?' · 🎓 срок оплаты контракта':''}${!D.parents?' · 🏠 аренда':''}</div></div>`;}
+/* занятия выходного дня */
+const WKACT=[
+ ['wkPark','🏃 Бег в парке','Бесплатно. +12 настроения, +8 энергии, форма +8.',()=>{D.mood+=12;D.energy+=8;wkFit(8);wkG().run++;return 'Пробежались по парку: голова ясная.';}],
+ ['wkGym','🏋 Спортзал',`−💰${WK.gym}. +10 настроения, +5 энергии, форма +10.`,()=>{if(D.money<WK.gym)return null;D.money-=WK.gym;D.mood+=10;D.energy+=5;wkFit(10);wkG().gym++;return 'Позанимались в спортзале.';}],
+ ['wkWalk','🚶 Долгая прогулка пешком','Бесплатно. +10 настроения, +12 энергии, форма +4.',()=>{D.mood+=10;D.energy+=12;wkFit(4);return 'Гуляли по городу пешком: платаны, свежий воздух.';}],
+ ['wkTrip','⛰ Поездка за город, в горы',`−💰${WK.trip}. +22 настроения, +12 энергии, форма +6.`,()=>{if(D.money<WK.trip)return null;D.money-=WK.trip;D.mood+=22;D.energy+=12;wkFit(6);return 'Съездили за город, в горы. Отличная перезагрузка.';}]];
+function wkSunBonus(t){if(wd()===6){D.mood+=5;return t+' Воскресенье — настоящий выходной (+5 настроения).';}return t;}
+function wkDoAct(a){const t=a[3]();if(t===null){toast('Не хватает денег','bad',1400);return false;}D.msg=wkSunBonus(t);D.phase='evening';achCheck();dClamp();dSave();return true;}
+function wkJog(){const k=wkG();if(k.jog===D.day)return false;k.jog=D.day;D.energy-=5;D.mood+=5;wkFit(3);k.run++;achCheck();dClamp();dSave();return true;}
+/* встраивание в утреннюю карточку */
+const _dShow15=dShow;dShow=function(h){const morning=typeof h==='string'&&h.includes(', утро</h1>')&&h.includes('id="dAch"');
+  if(morning){const k=wkG();const i0=h.indexOf('<p class="small">День'),i1=i0>=0?h.indexOf('</p>',i0):-1;
+    if(i1>0)h=h.slice(0,i1+4)+wkCal()+(k.note?`<p class="small">${k.note}</p>`:'')+h.slice(i1+4);
+    const anchor='<div class="row"><button class="btn alt" id="dCof"',j=h.indexOf(anchor);let add='';
+    const offDay=!isWork(),busy=h.includes('id="dSick"')&&!h.includes('id="dGo"');
+    if(offDay&&!h.includes('Выгорание'))add=`<p class="small" style="margin:8px 0 2px"><b>Отдых и спорт</b> — форма улучшает сон и концентрацию</p>`+WKACT.map(a=>btn(a[0],a[1],a[2])).join('');
+    else if(!busy&&k.jog!==D.day)add=`<div class="row"><button class="btn alt" id="wkJog">🏃 Пробежка утром (−5 ⚡, +5 🙂, форма +3)</button></div>`;
+    if(j>0&&add)h=h.slice(0,j)+add+h.slice(j);}
+  _dShow15(h);if(!morning)return;
+  const k=wkG();const L=(id,f)=>{const b=$(id);if(b)b.addEventListener('click',f);};
+  L('dMoon',()=>{k.w=1;});L('dSide',()=>{k.w=1;});L('dDuty',()=>{k.w=1;});
+  L('dRest',()=>{if(wd()===6){D.mood+=5;}});L('dPar',()=>{if(wd()===6){D.mood+=5;}});
+  for(const a of WKACT)if($(a[0]))$(a[0]).onclick=()=>{audioInit();SND.tick();if(wkDoAct(a))dHome();};
+  if($('wkJog'))$('wkJog').onclick=()=>{audioInit();if(wkJog()){SND.ok();toast('🏃 Утренняя пробежка: +5 настроения','good',1500);}dHome();};};
+/* вечер: спортзал после работы */
+const _eve15=eveList;eveList=function(){const L=_eve15();L.splice(L.length-1,0,['gym','🏋 Спортзал после работы',`Сон 7 часов. −💰${WK.gym}, +8 настроения, форма +6.`,7]);return L;};
+/* ночь: учёт недели, форма и сон */
+const _night15=night;night=function(e){const k=wkG();
+  if(e[0]==='fun'&&D.money<ECON.fun)return _night15(e);
+  if(e[0]==='gym'){if(D.money<WK.gym){toast('Не хватает денег на спортзал','bad',1500);return;}D.money-=WK.gym;D.mood+=8;wkFit(6);k.gym++;}
+  const notes=[],today=D.day;
+  if(k.w)k.streak++;else{k.streak=0;if(wd()===6)k.sun++;}
+  k.h[today]=k.w?'w':(k.sport===today?'s':'r');k.w=0;for(const x in k.h)if(+x<today-13)delete k.h[x];
+  if(today-(k.sport||0)>=2&&k.fit>0)k.fit=Math.max(0,k.fit-1);
+  const b=k.fit>=60?4:k.fit>=30?2:0;if(b){D.energy+=b;notes.push(`💪 Хорошая форма: сон восстанавливает лучше (+${b} ⚡).`);}
+  if(k.streak>=6)notes.push(`<span class="mist">⚠ ${k.streak} дней подряд без выходного: концентрация падает, риск ошибок на приёме растёт.</span>`);
+  else if(k.streak===5)notes.push('Позади 5 рабочих дней подряд. Выходной не помешает.');
+  k.note=notes.join(' ');_night15(e);};
+/* достижения */
+ACH.push(['run5','🏃','Бегун','5 пробежек (в парке или утром).',()=>wkG().run>=5],
+ ['fit60','💪','В отличной форме','Довести спортивную форму до 60.',()=>wkG().fit>=60],
+ ['sun4','🛌','Умею отдыхать','4 воскресенья без работы.',()=>wkG().sun>=4]);
+/* живой мир: парк в городе и показатели в HUD */
+if(typeof wObjAct==='function'){const _wo15=wObjAct;wObjAct=function(ch,x,y){
+  if(typeof WS!=='undefined'&&WS.id==='city'&&ch==='t'&&D.phase!=='evening'&&D.phase!=='shift'){
+    if(isWork())return {l:'🏃 Пробежка по парку',f:()=>{if(!wkJog()){wSay(WS.pl,'Сегодня уже бегал.',2);return;}SND.ok();wHud();wSay(WS.pl,'Пробежка — и голова ясная!',2.4);}};
+    return {l:'🏃 Бег в парке (выходной)',f:()=>{if(wkDoAct(WKACT[0])){SND.ok();wHud();wSay(WS.pl,'Отличная пробежка! Вечером — домой.',2.8);}}};}
+  return _wo15(ch,x,y);};}
+if(typeof wTipText==='function'){const _wt15=wTipText;wTipText=function(){if(typeof WS!=='undefined'&&WS.id==='city'&&D.phase==='morning'&&!isWork())return 'Выходной: пробежка у деревьев в парке, чайхана или домой — отдыхать.';return _wt15();};}
+if(typeof wHud==='function'){const _wh15=wHud;wHud=function(){_wh15();const t=$('wTip');if(!t)return;const k=wkG(),c=wkConc();
+  t.insertAdjacentHTML('beforebegin',`<div style="font-size:12px">🧠 ${c}${c<50?' ⚠':''} · 💪 ${k.fit}${k.streak>=6?' · без выходного '+k.streak+' дн.':''}</div>`);};}
 
 
 </script>

@@ -3810,6 +3810,48 @@ if(typeof wLaptop==='function'){const _wl17=wLaptop;wLaptop=function(){_wl17();c
 ACH.push(['sci1','📝','Первые тезисы','Получить принятые тезисы.',()=>sciG().pubs.some(p=>p.ok)],
  ['sci3','📚','Молодой учёный','3 принятые научные работы.',()=>sciG().pubs.filter(p=>p.ok).length>=3]);
 
+/* ================= v19: БЮДЖЕТ — транспорт, питание, расходы недели ================= */
+const BTR={walk:['🚶 Пешком',0,'−4 энергии, в дождь и снег ещё −3 настроения'],bus:['🚌 Автобус',2,'обычная дорога'],taxi:['🚕 Такси',8,'+3 энергии, в непогоду дороже (+3)']};
+const BFOOD={save:['🥣 Экономно',-5,'−3 энергии каждый день'],home:['🍲 Готовить дома',0,'обычный режим'],cafe:['🍛 Обед в столовой',6,'+2 настроения каждый день']};
+function bG(){if(!D.bud)D.bud={tr:'bus',food:'home',wk:{},prev:null};return D.bud;}
+function bAdd(cat,v){if(!v)return;const w=bG().wk;w[cat]=(w[cat]||0)+v;}
+/* дорога на работу */
+const _startShift19=startShift;startShift=function(kind){const b=bG();let m=b.tr;if(!BTR[m])m='bus';const bad=D.wx==='rain'||D.wx==='snow';
+  let cost=BTR[m][1]+(m==='taxi'&&bad?3:0);if(D.money<cost&&m!=='walk'){m='walk';cost=0;toast('Денег на проезд нет — идём пешком','bad',1600);}
+  D.money-=cost;bAdd('tr',cost);if(m==='walk'){D.energy-=4;if(bad)D.mood-=3;}if(m==='taxi')D.energy+=3;dClamp();
+  return _startShift19.apply(this,arguments);};
+/* ночь: питание по выбранному режиму, учёт аренды и еды, итог недели */
+const _night19=night;night=function(e){const b=bG(),f=BFOOD[b.food]?b.food:'home',base=ECON.food,bp=ECON.parentsFood,dlt=BFOOD[f][1];
+  const m0=D.money,wasSun=wd()===6,rent=!D.parents?ECON.rent+D.rentUp:0,parents=D.parents,day0=D.day;
+  if(e&&e[0]==='sci'&&(!D.sci||!D.sci.cur||D.sci.cur.st==='wait'))return _night19(e);
+  if(e&&e[0]==='fun'&&D.money<ECON.fun)return _night19(e);
+  ECON.food=Math.max(4,base+dlt);ECON.parentsFood=Math.max(2,bp+Math.round(dlt/2));
+  if(f==='save')D.energy-=3;if(f==='cafe')D.mood+=2;
+  const food=D.parents?ECON.parentsFood:ECON.food;
+  try{bAdd('food',food);if(wasSun&&!parents)bAdd('rent',rent);if(e&&e[0]==='fun')bAdd('fun',ECON.fun);
+    if(wasSun){b.prev=Object.assign({},b.wk,{d:day0});b.wk={};b.show=1;}
+    return _night19(e);}
+  finally{ECON.food=base;ECON.parentsFood=bp;}};
+/* экран бюджета */
+function bScreen(back){const b=bG();const W=b.wk,P=b.prev;const row=(t,v)=>`<div style="display:flex;justify-content:space-between"><span>${t}</span><b>${v?'−'+v:'0'}</b></div>`;
+  const tbl=w=>`<div class="client">${row('🏠 Аренда',w.rent)}${row('🍲 Еда',w.food)}${row('🚌 Дорога',w.tr)}${row('🎉 Встречи с друзьями',w.fun)}<div style="display:flex;justify-content:space-between;border-top:1px solid #d5e6e3;margin-top:4px;padding-top:4px"><span>Итого</span><b>−${(w.rent||0)+(w.food||0)+(w.tr||0)+(w.fun||0)}</b></div></div>`;
+  const opt=(o,cur,pre)=>Object.keys(o).map(k=>`<button class="pbtn" id="${pre+k}" style="${k===cur?'border-color:#1f8f85;background:#d9f1ed':''}"><b>${o[k][0]} ${o[k][1]>0?'+💰'+o[k][1]:o[k][1]<0?'−💰'+(-o[k][1]):''}${k===cur?' ✓':''}</b>${o[k][2]}</button>`).join('');
+  dShow(`<div class="card"><h2>📊 Бюджет</h2>${dStats()}
+   <p><b>Эта неделя</b></p>${tbl(W)}${P?`<p><b>Прошлая неделя</b></p>${tbl(P)}`:''}
+   <p><b>Дорога на работу</b> <span class="small">(в день смены)</span></p>${opt(BTR,b.tr,'bT_')}
+   <p><b>Питание</b> <span class="small">(к обычным 💰${D.parents?ECON.parentsFood:ECON.food} в день${D.parents?', у родителей вдвое меньше разница':''})</span></p>${opt(BFOOD,b.food,'bF_')}
+   <p class="small">Аренда 💰${ECON.rent+(D.rentUp||0)} в неделю (если не у родителей) списывается в воскресенье ночью.</p>
+   <div class="row"><button class="btn alt" id="bB">← Назад</button></div></div>`);
+  Object.keys(BTR).forEach(k=>$('bT_'+k).onclick=()=>{b.tr=k;dSave();SND.tick();bScreen(back);});
+  Object.keys(BFOOD).forEach(k=>$('bF_'+k).onclick=()=>{b.food=k;dSave();SND.tick();bScreen(back);});$('bB').onclick=()=>back();}
+const _dFinance19=dFinance;dFinance=function(back){_dFinance19(back);const r=$('fHome');if(!r)return;r.parentNode.insertAdjacentHTML('beforebegin',`<div class="row"><button class="btn" id="fBud">📊 Бюджет: дорога, еда, траты недели</button></div>`);$('fBud').onclick=()=>bScreen(()=>dFinance(back));};
+/* итог недели в понедельник утром */
+const _dHome19=dHome;dHome=function(){const b=bG();if(b.show&&b.prev){b.show=0;const P=b.prev,t=(P.rent||0)+(P.food||0)+(P.tr||0)+(P.fun||0);
+  const m=`📊 Итог недели: потрачено ${t} (аренда ${P.rent||0}, еда ${P.food||0}, дорога ${P.tr||0}, друзья ${P.fun||0}). Подробно: «Деньги и быт» → «Бюджет».`;
+  if(typeof wOn==='function'&&wOn())setTimeout(()=>toast(m,'',6500),1500);else D.msg=(D.msg?D.msg+'<br>':'')+m;dSave();}
+  return _dHome19.apply(this,arguments);};
+ACH.push(['bud1','📊','Финансист','Прожить неделю, потратив не больше 380.',()=>{const P=D.bud&&D.bud.prev;return P&&((P.rent||0)+(P.food||0)+(P.tr||0)+(P.fun||0))<=380&&(P.food||0)>0;}]);
+
 
 </script>
 <script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}</script>

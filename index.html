@@ -1372,7 +1372,7 @@ function drawScene(){const dpr=Math.min(2,devicePixelRatio||1),w=bgc.clientWidth
   else if(SCENE==='rev'){for(const p of SP){const y=((p.y-t*.035*p.v)%1+1)%1*(h+40)-20,x=p.x*w+Math.sin(t+p.a)*15;c.fillStyle=p.k<4?`rgba(255,215,90,${.4+p.s*.5})`:`rgba(255,190,210,${.4+p.s*.5})`;if(p.k<4)star5(c,x,y,5+p.s*9);else heart(c,x,y,5+p.s*9);c.fill();}}
   else if(SCENE==='exam'){c.font='bold 28px Georgia,serif';const L_=['?','A','B','C','D','E','?','✓'];
     for(const p of SP){const x=p.x*w,y=p.y*h+Math.sin(t*.6+p.a)*10;c.fillStyle=`rgba(240,245,235,${.12+p.s*.3})`;if(p.k<6)c.fillText(L_[p.k],x,y);else{c.strokeStyle=`rgba(240,245,235,${.15+p.s*.25})`;c.lineWidth=2;c.beginPath();c.arc(x,y,12+p.s*10,0,7);c.stroke();}}}}
-(function bgLoop(){ST+=1/60;if(SCENE&&bgc.style.display==='block')drawScene();requestAnimationFrame(bgLoop);})();
+let BGN=0;(function bgLoop(){ST+=1/60;if(++BGN%2===0&&SCENE&&bgc.style.display==='block'&&!(typeof optTop==='function'&&optTop()))drawScene();requestAnimationFrame(bgLoop);})();
 const HERO=`<div class="hero"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="56" fill="#dff3ef"/>
  <g class="face"><ellipse cx="60" cy="66" rx="30" ry="38" fill="#f2c7a6"/><path d="M30 52 Q60 10 90 52 Q60 36 30 52Z" fill="#fff" stroke="#e6e1d8"/>
  <path d="M44 66 Q50 71 56 66 M64 66 Q70 71 76 66" stroke="#5a382b" stroke-width="2.2" fill="none" stroke-linecap="round"/>
@@ -1421,7 +1421,7 @@ function render(){ctx.drawImage(L.base.c,0,0);if(typeof drawLipsAug==='function'
   const st=step();if(st&&st.drawExtra&&!S.done)st.drawExtra(ctx);
   for(const p of parts){const a=p.life/p.max;ctx.fillStyle=`rgba(${p.col},${(p.steam?.25:.8)*a})`;ctx.beginPath();ctx.arc(p.x,p.y,p.r*(p.steam?(2-a):1),0,7);ctx.fill();}
   if(S.tool&&!ptr.touch&&(ptr.over||ptr.down)&&(S.proc||S.mode==='diag')){ctx.save();if(ptr.down)ctx.translate(0,1);drawTool(ctx,S.tool,ptr.x,ptr.y,1);ctx.restore();}}
-function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;try{update(dt);render();}catch(e){console.error(e);}requestAnimationFrame(loop);}
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;try{update(dt);if(typeof optHid!=='function'||!optHid())render();}catch(e){console.error(e);}requestAnimationFrame(loop);}
 drawFace(L.base.x);buildMask();fit();menu();requestAnimationFrame(loop);
 </script>
 <script>/* three.js r188, MIT License, https://threejs.org */
@@ -6271,7 +6271,7 @@ function roomCanvas(){return `<canvas id="room" width="${RW*2}" height="${RH*2}"
 function roomEmpty(){ROOM.pat=null;ROOM.bub=[];ROOM.doc={face:1,x:R_DESK,tx:R_DESK,emo:D.energy<25?'tired':'calm',tool:null,walk:0};roomLoop();}
 /* --- цикл анимации --- */
 function roomLoop(){if(ROOM.raf)return;let last=performance.now();
-  const f=now=>{const cv=document.getElementById('room');if(!cv){ROOM.raf=0;return;}const dt=Math.min(.05,(now-last)/1000);last=now;roomStep(dt,now);roomDraw(cv,now);ROOM.raf=requestAnimationFrame(f);};ROOM.raf=requestAnimationFrame(f);}
+  const f=now=>{const cv=document.getElementById('room');if(!cv){ROOM.raf=0;return;}if(now-last<27||(typeof X3!=='undefined'&&X3.on)){ROOM.raf=requestAnimationFrame(f);return;}const dt=Math.min(.05,(now-last)/1000);last=now;roomStep(dt,now);roomDraw(cv,now);ROOM.raf=requestAnimationFrame(f);};ROOM.raf=requestAnimationFrame(f);}
 function roomStep(dt,now){const sp=70;
   for(const a of [ROOM.doc,ROOM.pat]){if(!a)continue;const d=a.tx-a.x;if(Math.abs(d)>1){a.x+=Math.sign(d)*Math.min(Math.abs(d),sp*dt);a.walk+=dt*9;a.moving=true;if(a===ROOM.pat)a.sit=Math.max(0,a.sit-dt*4);}else{a.x=a.tx;a.moving=false;}}
   const p=ROOM.pat;if(p&&!p.moving&&!p.leaving&&Math.abs(p.x-R_CHAIR)<2){if(p.sit<1){p.sit=Math.min(1,p.sit+dt*3);if(p.sit>=1&&p.onSit){const fn=p.onSit;p.onSit=null;fn();}}}
@@ -6792,8 +6792,8 @@ function wSetup(){if($('wld'))return;const st=$('stage');const cv=document.creat
     if(k==='e'||k===' '||k==='enter'||k==='у'){e.preventDefault();wAct();}});
   addEventListener('keyup',e=>{delete WS.keys[WKEY[e.code]];});addEventListener('blur',()=>{WS.keys={};});addEventListener('resize',()=>{if(WS.on)wResize();});}
 function wResize(){const cv=$('wld'),r=cv.getBoundingClientRect();WS.dpr=Math.min(1.5,devicePixelRatio||1);cv.width=Math.max(1,r.width*WS.dpr|0);cv.height=Math.max(1,r.height*WS.dpr|0);WS.zoom=Math.max(.75,Math.min(1.35,r.width/(TW*7.2)));}
-function wLoad(id){const m=WMAPS[id];WS.id=id;WS.map=m;WS.grid=m.rows.map(r=>[...r]);WS.static=wBake(id);WS.fade=1;WS.objs=[];WS.grid.forEach((r,y)=>r.forEach((ch,x)=>{if(ch!=='.'&&ch!=='#'||(ch==='#'&&x>0&&y>0))WS.objs.push({k:x+y+(ch==='#'?.2:0),ch,x,y});}));WS.objs.sort((a,b)=>a.k-b.k);}
-function wShow(){wSetup();hideOv();WS.on=true;$('wld').style.display='block';$('whud').style.display='block';for(const id of ['step','bar'])if($(id))$(id).style.display='none';dTop();$('ptitle').textContent=`${WD[wd()]} · день ${D.day}`;wResize();wHud();if(!WS.raf){let last=performance.now();const f=now=>{if(!WS.on){WS.raf=0;return;}const dt=Math.min(.05,(now-last)/1000);last=now;wStep(dt,now);wDraw(now);WS.raf=requestAnimationFrame(f);};WS.raf=requestAnimationFrame(f);}}
+function wLoad(id){const m=WMAPS[id];WS.id=id;WS.near=null;WS.map=m;WS.grid=m.rows.map(r=>[...r]);WS.static=wBake(id);WS.fade=1;WS.objs=[];WS.grid.forEach((r,y)=>r.forEach((ch,x)=>{if(ch!=='.'&&ch!=='#'||(ch==='#'&&x>0&&y>0))WS.objs.push({k:x+y+(ch==='#'?.2:0),ch,x,y});}));WS.objs.sort((a,b)=>a.k-b.k);}
+function wShow(){wSetup();hideOv();WS.on=true;$('wld').style.display='block';$('whud').style.display='block';for(const id of ['step','bar'])if($(id))$(id).style.display='none';dTop();$('ptitle').textContent=`${WD[wd()]} · день ${D.day}`;wResize();wHud();if(!WS.raf){let last=performance.now();const f=now=>{if(!WS.on){WS.raf=0;return;}if(now-last<(typeof g3Gap==='function'?g3Gap():0)){WS.raf=requestAnimationFrame(f);return;}const dt=Math.min(.05,(now-last)/1000);last=now;wStep(dt,now);wDraw(now);WS.raf=requestAnimationFrame(f);};WS.raf=requestAnimationFrame(f);}}
 function wHide(){if(!WS.on)return;WS.on=false;WS.keys={};if($('wld'))$('wld').style.display='none';if($('whud'))$('whud').style.display='none';for(const id of ['step','bar'])if($(id))$(id).style.display='';}
 /* ---------- статичный слой: пол, задние стены, подписи ---------- */
 function wBake(id){const m=WMAPS[id],rows=m.rows,H=rows.length,Wd=rows[0].length;const [minx]=iso(0,H),[maxx]=iso(Wd,0),[,maxy]=iso(Wd,H);
@@ -6895,7 +6895,7 @@ function wTap(e){if(!WS.pl)return;const cv=$('wld'),r=cv.getBoundingClientRect()
   if(wTile(gx,gy)==='.'){const p=wPath(Math.round(WS.pl.fx),Math.round(WS.pl.fy),gx,gy);if(p){WS.pl.path=p;WS.pl.cb=null;}}}
 function wGoTo(x,y,cb){const pl=WS.pl;if(Math.max(Math.abs(Math.round(pl.fx)-x),Math.abs(Math.round(pl.fy)-y))<=1&&!(Math.round(pl.fx)===x&&Math.round(pl.fy)===y)){cb();return;}
   const a=wAdj(x,y);if(!a){toast('Сюда не пройти','',1000);return;}pl.path=a[2];pl.cb=()=>{const [dx]=iso(x-a[0],y-a[1]);pl.dir=dx>=0?1:-1;cb();};}
-function wAct(){const n=WS.near;if(!n)return;audioInit();SND.tick();if(n.npc)n.npc.act.f();else n.a.f();}
+function wAct(){const n=WS.near;if(!n||(n.npc&&(!n.npc.act||!WS.npc.includes(n.npc)))){WS.near=null;wHudAct();return;}audioInit();SND.tick();if(n.npc)n.npc.act.f();else n.a.f();}
 /* ---------- HUD ---------- */
 function wHud(){const h=$('whud');dClamp();const ph=D.phase==='shift'?'смена':D.phase==='evening'?'вечер':'утро';
   const bar=(v,col)=>`<span style="display:inline-block;width:46px;height:7px;background:rgba(255,255,255,.25);border-radius:4px;vertical-align:middle;overflow:hidden"><span style="display:block;height:100%;width:${v}%;background:${col}"></span></span>`;
@@ -6946,7 +6946,7 @@ function wLaptop(){dShow(`<div class="card"><h2>💻 Ноутбук</h2>${dStats
 function wEnter(){if(D.phase==='shift'&&D.shift)return wClinic();wHome();}
 function wHome(){const fromClinic=WS.id!=='home';wLoad('home');WS.npc=[];
   const ev=D.phase==='evening';WS.pl=wMk({role:'pl',fx:ev?8:3,fy:ev?6:2,emo:D.energy<25?'tired':'calm',dir:-1});WS.cx=0;WS.cy=0;const [a,b]=iso(WS.pl.fx,WS.pl.fy);WS.cx=a;WS.cy=b;
-  if(D.parents){const mom={tone:[226,180,148],cloth:'#b07ad9',hair:'#6b4a2b',f:true,old:true};WS.npc.push(wMk({role:'mom',look:mom,fx:5,fy:2,emo:'happy',wander:[2,2,7,5],sp:1.2,act:{l:'Поговорить с мамой',f:()=>{wSay(WS.npc[0],pick([`${D.av&&D.av.f?'Доченька':'Сынок'}, поешь! Плов горячий.`,'Не работай так много, береги себя.',D.av&&D.av.f?'Когда уже замуж выйдешь?':'Когда уже женишься?','Соседка спрашивала про мазь от прыщей…']),3.2);D.mood+=1;}}}));}
+  if(D.parents){const mom={tone:[226,180,148],cloth:'#b07ad9',hair:'#6b4a2b',f:true,old:true};WS.npc.push(wMk({role:'mom',look:mom,fx:5,fy:2,emo:'happy',wander:[2,2,7,5],sp:1.2,act:{l:'Поговорить с мамой',f:()=>{const mm=WS.npc.find(n=>n.role==='mom');if(!mm)return;wSay(mm,pick([`${D.av&&D.av.f?'Доченька':'Сынок'}, поешь! Плов горячий.`,'Не работай так много, береги себя.',D.av&&D.av.f?'Когда уже замуж выйдешь?':'Когда уже женишься?','Соседка спрашивала про мазь от прыщей…']),3.2);D.mood+=1;}}}));}
   wShow();if(D.msg&&fromClinic===false){}if(D.msg){const m=D.msg.replace(/<[^>]+>/g,'');if(m)toast(m.length>140?m.slice(0,140)+'…':m,'',4200);D.msg='';dSave();}
   wSay(WS.pl,ev?'Наконец-то дома.':isWork()?'Доброе утро! Пора на работу.':'Выходной!',2.5);}
 function wClinic(){const sh=D.shift;const key=D.day+':'+sh.kind;const fresh=WS.shKey!==key||WS.id!=='clinic';
@@ -8351,7 +8351,7 @@ const BGMT={
  night:{bpm:60,key:57,sw:.5,lvl:.6,comp:'pad',bass:'soft',drum:'none',lead:'bell',
   prog:[[[0,0,'m7']],[[0,-4,'M7']],[[0,3,'M7']],[[0,7,'m7']]],
   mel:[[[0,7,2],[2,14,2]],[[0,12,2],[2,7,2]],[[1,10,1],[2,14,2]],[[0,17,1],[1,14,1],[2,10,2]]]}};
-const BGMN={home:'Дом',city:'Город',c1:'Поликлиника',c2:'Отделение',clinic:'Своя клиника',spa:'Косметология',night:'Ночь'};
+const BGMN={home:'Дом',city:'Город',c1:'Поликлиника',c2:'Отделение',clinic:'Своя клиника',spa:'Косметология',night:'Ночь',metro:'Метро'};
 function bgmF(m){return 440*Math.pow(2,(m-69)/12);}
 /* где сейчас игрок → какая тема */
 function bgmPick(){try{
@@ -8432,7 +8432,7 @@ const _menu20=menu;menu=function(){_menu20();const card=document.querySelector('
   card.insertAdjacentHTML('beforeend',`<div id="bgmBox" style="margin-top:10px;padding:8px 10px;border-radius:10px;background:rgba(31,111,104,.08);font-size:14px">
    <a href="#" id="bgmOn" style="color:#1f6f68"><b>${MUSON?'🎵 Музыка: вкл':'🔇 Музыка: выкл'}</b></a>
    <label style="display:flex;align-items:center;gap:8px;margin-top:6px">Громкость <input type="range" id="bgmV" min="0" max="100" step="5" value="${Math.round(BGM.vol*100)}" style="flex:1"> <span id="bgmVn">${Math.round(BGM.vol*100)}</span></label>
-   <div class="small" style="opacity:.75;margin-top:4px">Мелодия сама меняется: дом и город — весёлая, приём — спокойный лаунж, ночь — тише.${BGM.cur?' Сейчас: '+BGMN[BGM.cur]+'.':''}</div></div>`);
+   <div class="small" style="opacity:.75;margin-top:4px">Мелодия сама меняется: дом и город — весёлая, приём — спокойный лаунж, ночь — тише.${BGM.cur&&BGMN[BGM.cur]?' Сейчас: '+BGMN[BGM.cur]+'.':''}</div></div>`);
   $('bgmOn').onclick=e=>{e.preventDefault();musSet(!MUSON);menu();};
   $('bgmV').oninput=e=>{const v=e.target.value/100;$('bgmVn').textContent=e.target.value;bgmVol(v);if(v>0&&!MUSON)musSet(true);};};
 
@@ -8612,19 +8612,22 @@ const g3P={
  dome:(r,th)=>g3Geo('do'+[r,th],()=>new T3.SphereGeometry(r,18,10,0,Math.PI*2,0,th))
 };
 /* набор деталей одного материала сливается в одну сетку: мало вызовов отрисовки, быстро на телефоне */
+const g3Bin=()=>({p:new Float32Array(3072),n:new Float32Array(3072),c:new Float32Array(3072),len:0});
+function g3Grow(b,n){let k=b.p.length;while(k<n)k*=2;for(const a of ['p','n','c']){const x=new Float32Array(k);x.set(b[a].subarray(0,b.len));b[a]=x;}}
 class G3Kit{
  constructor(chunk){this.chunk=chunk||0;this.bins={};this.base=new T3.Matrix4();this._m=new T3.Matrix4();this._q=new T3.Quaternion();this._e=new T3.Euler();this._p=new T3.Vector3();this._s=new T3.Vector3();this._n=new T3.Matrix3();}
  at(x,y,z,ry,s){this.base.compose(new T3.Vector3(x,y,z),new T3.Quaternion().setFromEuler(new T3.Euler(0,ry||0,0)),new T3.Vector3(s||1,s||1,s||1));this.ox=x;this.oz=z;return this;}
  add(g,col,x,y,z,o){o=o||{};const s=o.s||1,m=this._m.compose(this._p.set(x||0,y||0,z||0),this._q.setFromEuler(this._e.set(o.rx||0,o.ry||0,o.rz||0)),this._s.set(o.sx||s,o.sy||s,o.sz||s)).premultiply(this.base);
-  const bin=(o.bin||'lit')+(this.chunk?'|'+Math.floor((this.ox||0)/this.chunk)+'|'+Math.floor((this.oz||0)/this.chunk):'');const b=this.bins[bin]||(this.bins[bin]={p:[],n:[],c:[]});
+  const bin=(o.bin||'lit')+(this.chunk?'|'+Math.floor((this.ox||0)/this.chunk)+'|'+Math.floor((this.oz||0)/this.chunk):'');const b=this.bins[bin]||(this.bins[bin]=g3Bin());
   const P=g.attributes.position.array,N=g.attributes.normal.array,e=m.elements,ne=this._n.getNormalMatrix(m).elements,c=g3C(col);
-  for(let i=0;i<P.length;i+=3){const a=P[i],d=P[i+1],f=P[i+2];b.p.push(e[0]*a+e[4]*d+e[8]*f+e[12],e[1]*a+e[5]*d+e[9]*f+e[13],e[2]*a+e[6]*d+e[10]*f+e[14]);
-   const u=N[i],v=N[i+1],w=N[i+2];let nx=ne[0]*u+ne[3]*v+ne[6]*w,ny=ne[1]*u+ne[4]*v+ne[7]*w,nz=ne[2]*u+ne[5]*v+ne[8]*w;const L=Math.hypot(nx,ny,nz)||1;b.n.push(nx/L,ny/L,nz/L);b.c.push(c.r,c.g,c.b);}
+  const L0=P.length;let q=b.len;if(q+L0>b.p.length)g3Grow(b,q+L0);const bp=b.p,bn=b.n,bc=b.c,cr=c.r,cg=c.g,cb=c.b,e0=e[0],e1=e[1],e2=e[2],e4=e[4],e5=e[5],e6=e[6],e8=e[8],e9=e[9],eA=e[10],eC=e[12],eD=e[13],eE=e[14],n0=ne[0],n1=ne[1],n2=ne[2],n3=ne[3],n4=ne[4],n5=ne[5],n6=ne[6],n7=ne[7],n8=ne[8];
+  for(let i=0;i<L0;i+=3,q+=3){const a=P[i],d=P[i+1],f=P[i+2],u=N[i],v=N[i+1],w=N[i+2];bp[q]=e0*a+e4*d+e8*f+eC;bp[q+1]=e1*a+e5*d+e9*f+eD;bp[q+2]=e2*a+e6*d+eA*f+eE;
+   const nx=n0*u+n3*v+n6*w,ny=n1*u+n4*v+n7*w,nz=n2*u+n5*v+n8*w,L=1/(Math.sqrt(nx*nx+ny*ny+nz*nz)||1);bn[q]=nx*L;bn[q+1]=ny*L;bn[q+2]=nz*L;bc[q]=cr;bc[q+1]=cg;bc[q+2]=cb;}b.len=q;
   return this;}
  box(col,x,y,z,w,h,d,o){return this.add(g3P.box(),col,x,y,z,Object.assign({sx:w,sy:h,sz:d},o));}
  rb(col,x,y,z,w,h,d,r,o){return this.add(g3P.rb(w,h,d,r||.04),col,x,y,z,o);}
  build(group){group=group||new T3.Group();for(const k in this.bins){const b=this.bins[k],g=new T3.BufferGeometry(),kind=k.split('|')[0];
-   g.setAttribute('position',new T3.BufferAttribute(new Float32Array(b.p),3));g.setAttribute('normal',new T3.BufferAttribute(new Float32Array(b.n),3));g.setAttribute('color',new T3.BufferAttribute(new Float32Array(b.c),3));
+   g.setAttribute('position',new T3.BufferAttribute(b.p.slice(0,b.len),3));g.setAttribute('normal',new T3.BufferAttribute(b.n.slice(0,b.len),3));g.setAttribute('color',new T3.BufferAttribute(b.c.slice(0,b.len),3));
    const m=new T3.Mesh(g,g3M()[kind]);m.castShadow=kind==='lit';m.receiveShadow=kind==='lit';m.userData.own=true;if(kind==='glass')m.renderOrder=2;group.add(m);}return group;}
 }
 function g3M(){if(G3.mats)return G3.mats;const S=o=>new T3.MeshStandardMaterial(Object.assign({vertexColors:true,roughness:.78,metalness:0},o));
@@ -8876,7 +8879,10 @@ function g3Cat(){const g=new T3.Group(),c='#e2923f',k=new G3Kit();k.add(g3P.cap(
 /* ================= v23: 3D. Часть 3: камера, свет, погода, подписи, управление, кабинет приёма ================= */
 const G3V={key:'',B:null,scene:null,cam:null,yaw:0,zoom:1,cx:0,cz:0,ps:new Map(),pt:null,ring:null,ft:[],slow:0,test:false};
 function g3Avail(){if(G3.ok!=null)return G3.ok;try{const cv=document.createElement('canvas');const r=new T3.WebGLRenderer({canvas:cv,antialias:true,alpha:false,powerPreference:'high-performance'});r.outputColorSpace=T3.SRGBColorSpace;r.toneMapping=T3.NeutralToneMapping;r.toneMappingExposure=1.16;r.shadowMap.enabled=true;r.shadowMap.type=T3.PCFShadowMap;
-  cv.addEventListener('webglcontextlost',e=>{e.preventDefault();G3.ok=false;const w=$('wld3');if(w)w.style.display='none';});G3.r=r;G3.ok=true;}catch(e){G3.ok=false;}return G3.ok;}
+  cv.addEventListener('webglcontextlost',e=>{e.preventDefault();G3.ok=false;G3.lost=true;const w=$('wld3');if(w)w.style.display='none';});
+  cv.addEventListener('webglcontextrestored',()=>{if(!G3.lost)return;G3.lost=false;G3.ok=true;G3V.key='';G3V.last=0;if(G3V.scene)G3V.scene.userData.fr=0;if(G3R.s)G3R.s.userData.fr=0;});
+  /* тени пересчитываем не в каждом кадре: это почти половина работы видеочипа */
+  const R0=r.render.bind(r);r.shadowMap.autoUpdate=false;r.render=(s,c)=>{const u=s.userData,n=u.fr=(u.fr||0)+1;r.shadowMap.needsUpdate=n<4||n%(g3Q()>1?2:3)===0;R0(s,c);};G3.r=r;G3.ok=true;}catch(e){G3.ok=false;}return G3.ok;}
 const g3On=()=>!D.g3off&&g3Avail();
 const g3Q=()=>D.g3q!=null?D.g3q:G3.q;
 /* ---------- сцена мира ---------- */
@@ -8886,9 +8892,9 @@ function g3Scene(){if(G3V.scene)return;const s=G3V.scene=new T3.Scene();G3V.cam=
  const rg=new T3.RingGeometry(.2,.29,28);rg.rotateX(-Math.PI/2);G3V.ring=new T3.Mesh(rg,new T3.MeshBasicMaterial({color:'#2fd0bf',transparent:true,opacity:0,depthWrite:false}));G3V.ring.position.y=.03;s.add(G3V.ring);
  const mk=(col,r)=>{const m=new T3.Mesh(new T3.OctahedronGeometry(r),new T3.MeshStandardMaterial({color:col,emissive:col,emissiveIntensity:.55,roughness:.3}));m.scale.y=1.45;m.visible=false;s.add(m);return m;};G3V.mark=mk('#ffc93d',.1);G3V.goal=mk('#ffb01f',.15);
  const g2=new T3.RingGeometry(.3,.4,32);g2.rotateX(-Math.PI/2);G3V.goalR=new T3.Mesh(g2,new T3.MeshBasicMaterial({color:'#ffc93d',transparent:true,opacity:.6,depthWrite:false}));G3V.goalR.position.y=.035;s.add(G3V.goalR);}
-function g3Quality(q){const r=G3.r;r.shadowMap.enabled=q>0;const sz=q>1?2048:1024;if(G3V.sun&&G3V.sun.shadow.mapSize.x!==sz){G3V.sun.shadow.mapSize.set(sz,sz);if(G3V.sun.shadow.map){G3V.sun.shadow.map.dispose();G3V.sun.shadow.map=null;}}if(G3V.sun)G3V.sun.castShadow=q>0;}
+function g3Quality(q){const r=G3.r;r.shadowMap.enabled=q>0;const sz=q>1?2048:1024;if(G3V.sun&&G3V.sun.shadow.mapSize.x!==sz){G3V.sun.shadow.mapSize.set(sz,sz);if(G3V.sun.shadow.map){G3V.sun.shadow.map.dispose();G3V.sun.shadow.map=null;}}if(G3V.sun)G3V.sun.castShadow=q>0;if(G3V.scene)G3V.scene.userData.fr=0;}
 function g3Key(){return [WS.id,gfxTod(),D.wx,g3Season(),D.stage,D.cl?JSON.stringify(D.cl.eq||{}):'',WS.id==='c1'||WS.id==='c2'?wWorkMap():''].join('|');}
-function g3World(){g3Scene();const key=g3Key();if(G3V.key===key)return;G3V.key=key;if(G3V.B)g3Free(G3V.B.root);for(const P of G3V.ps.values())g3Free(P.root);G3V.ps.clear();
+function g3World(){g3Scene();const key=g3Key();if(G3V.key===key)return;G3V.key=key;G3V.scene.userData.fr=0;G3V.ft=[];if(G3V.B)g3Free(G3V.B.root);for(const P of G3V.ps.values())g3Free(P.root);G3V.ps.clear();
  const B=G3V.B={root:new T3.Group(),lamps:[],steam:[],map:WS.map,id:WS.id};const out=WS.id==='city',tod=gfxTod(),wx=D.wx||'sun';out?g3City(B):g3Indoor(B);G3V.scene.add(B.root);
  const dim=wx==='rain'?.45:wx==='cloud'?.62:wx==='snow'?.75:1;
  const P={morning:['#ffdfb5',2.7*(out?dim:.85),'#dff0ff','#a3927c',1.75,out?'#cfe6ee':'#24423f'],day:['#fff4e2',2.7*(out?dim:.85),'#eaf6ff','#a9a08e',1.8,out?'#cfe6ee':'#24423f'],evening:['#8ea0ff',.55,'#8d94d6','#7a5a44',1.9,'#1d1a22'],night:['#8fa8ff',out?.8:.55,out?'#5468b4':'#7f93cf',out?'#2b2f45':'#3a4358',out?1.15:1.2,out?'#121a30':'#131c2c']}[tod];
@@ -8921,7 +8927,7 @@ function g3Actor(n,now,dt){const pl=n===WS.pl,L=pl?docLook():n.look;if(!L)return
   else if(sit&&ch==='q'){const up=wTile(gx,gy+1)==='#';ang=up?Math.PI-.55:0;z+=up?.12:0;}
   else if(sit&&ch==='h'){const d=[[0,-1],[0,1],[-1,0],[1,0]].find(([a,b])=>wTile(gx+a,gy+b)==='T')||[0,-1];ang=Math.atan2(d[0],d[1]);}
   else if(!sit){const talk=WS.near&&WS.near.npc;if(pl&&talk)ang=Math.atan2(talk.fx-n.fx,talk.fy-n.fy);else if(talk===n)ang=Math.atan2(WS.pl.fx-n.fx,WS.pl.fy-n.fy);else if(pl&&WS.near&&WS.near.ch)ang=Math.atan2(WS.near.x-n.fx,WS.near.y-n.fy);}}
- const f=G3V.cx-x,h=G3V.cz-z;P.root.visible=f*f+h*h<(WS.id==='city'?300:$('wld').width>$('wld').height?300:170);P.x=x;P.z=z;P.hy=(P.scale||1)*(sit?1.62:1.72);if(!P.root.visible)return;
+ const f=G3V.cx-x,h=G3V.cz-z;const f2=f*f+h*h;P.root.visible=f2<($('wld').width>$('wld').height?300:170);{const sh=f2<(g3Q()>1?110:56);if(P.csh!==sh){P.csh=sh;P.root.traverse(o=>{if(o.isMesh){if(o.userData.cs==null)o.userData.cs=o.castShadow;o.castShadow=sh&&o.userData.cs;}});}}P.x=x;P.z=z;P.hy=(P.scale||1)*(sit?1.62:1.72);if(!P.root.visible)return;
  if(lie){P.root.rotation.set(-Math.PI/2,0,0);P.root.scale.setScalar(.86);P.root.position.set(x,.5,z-.02);P.x=x;P.z=z-1;P.hy=1.05;}
  else{P.root.position.set(x,y,z);P.root.rotation.x=0;g3Turn(P,ang,dt,n.moving?14:8);}
  const talk=n.bub&&n.bub.until>WS.t,sc=n.role==='pat'&&!n.moving&&!talk&&((now/1000+P.seed)%8.5)<2.2;
@@ -8959,13 +8965,20 @@ function g3Over(now){const cv=$('wld'),c=cv.getContext('2d'),W=cv.width/WS.dpr,H
  if(WS.fade>0){c.fillStyle=`rgba(10,20,20,${WS.fade})`;c.fillRect(0,0,cv.width,cv.height);}c.textAlign='left';if(WS.id==='c1'||WS.id==='c2')miniDraw(now);}
 /* ---------- кадр ---------- */
 function g3Size(w,h,pr){const r=G3.r;if(G3V.sw!==w||G3V.sh!==h||G3V.sp!==pr){G3V.sw=w;G3V.sh=h;G3V.sp=pr;r.setPixelRatio(pr);r.setSize(w,h,false);}}
-const _wDraw22=wDraw;wDraw=function(now){if(!g3On()){const w=$('wld3');if(w)w.style.display='none';return _wDraw22(now);}if(!WS.pl||!WS.map)return;
+const _wDraw22=wDraw;wDraw=function(now){if(!g3On()){const w=$('wld3');if(w)w.style.display='none';if(!WS.static&&WS.id)WS.static=wBake(WS.id);return _wDraw22(now);}if(!WS.pl||!WS.map)return;
  const cv=$('wld'),st=cv.parentNode,el=G3.r.domElement;if(el.id!=='wld3'){el.id='wld3';el.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none';st.insertBefore(el,cv);}el.style.display='block';
- const dt=Math.min(.06,(now-(G3V.last||now))/1000);if(!G3V.test&&G3V.last)g3Auto(now-G3V.last);G3V.last=now;try{g3World();const q=g3Q();g3Size(Math.round(cv.width/WS.dpr),Math.round(cv.height/WS.dpr),Math.min(devicePixelRatio||1,[1,1.4,2][q]));g3Cam(dt||.016);
+ const dt=Math.min(.06,(now-(G3V.last||now))/1000);if(!G3V.test&&G3V.last)g3Auto(now-G3V.last);G3V.last=now;try{g3World();const q=g3Q();g3Size(Math.round(cv.width/WS.dpr),Math.round(cv.height/WS.dpr),g3Px(q));g3Cam(dt||.016);
   const set=new Set([WS.pl,...WS.npc]);for(const [n,P] of G3V.ps)if(!set.has(n)){g3Free(P.root);G3V.ps.delete(n);}for(const n of set)g3Actor(n,now,dt||.016);g3Live(now,dt);if(!G3V.noR)G3.r.render(G3V.scene,G3V.cam);g3Over(now);}
  catch(e){console.error('3D:',e);G3.ok=false;el.style.display='none';toast('3D не запустилось, включена 2D-графика','',2600);}};
 /* если телефон не успевает — сами снижаем качество */
-function g3Auto(ms){if(D.g3q!=null||ms>400)return;G3V.ft.push(ms);if(G3V.ft.length<90)return;const s=G3V.ft.sort((a,b)=>a-b)[45];G3V.ft=[];if(s>34&&G3.q>0){G3.q--;g3Quality(G3.q);}}
+/* ступени: 2 высокое, 1 среднее, 0 низкое, 0+lite — ещё ниже разрешение и ровные 30 кадров. Найденная ступень запоминается на 3 дня */
+const g3Phone=()=>{try{return matchMedia('(pointer:coarse)').matches;}catch(e){return false;}};
+const g3Px=q=>{const d=devicePixelRatio||1;return g3Lite()?Math.min(d,1)*.8:Math.min(d,[1,1.4,g3Phone()?1.75:2][q]);};
+const g3Lite=()=>D.g3q==null&&G3.q===0&&!!G3.lite;
+const g3Gap=()=>g3Lite()?30:9;/* 120-герцовым экранам лишние кадры не нужны: телефон меньше греется */
+function g3Start(){let l=g3Phone()?1:2;G3.lite=false;try{const m=JSON.parse(localStorage.getItem('kk_g3lvl')||'null');if(m&&Date.now()-m.t<2592e5){l=Math.min(l,Math.max(0,m.l));G3.lite=m.l<0;}}catch(e){}G3.q=l;}
+g3Start();
+function g3Auto(ms){if(D.g3q!=null||ms>400||g3Lite())return;G3V.ft.push(ms);if(G3V.ft.length<90)return;const s=G3V.ft.sort((a,b)=>a-b)[45];G3V.ft=[];if(s<=28){G3V.slow=0;return;}if(s<=45&&++G3V.slow<2)return;G3V.slow=0;if(G3.q>0)G3.q--;else G3.lite=true;g3Quality(G3.q);try{localStorage.setItem('kk_g3lvl',JSON.stringify({l:G3.lite?-1:G3.q,t:Date.now()}));}catch(e){}}
 const _wHide22=wHide;wHide=function(){_wHide22();const w=$('wld3');if(w)w.style.display='none';G3V.last=0;};
 /* на компьютере мир занимает весь экран, а не узкую колонку */
 {const st=document.createElement('style');st.textContent='@media(min-width:760px){#app.w3wide{max-width:none}#app.w3wide #whud>div:first-child{max-width:460px}#app.w3wide #wActB{max-width:380px}}';document.head.appendChild(st);}
@@ -9025,7 +9038,7 @@ const _rPerson22=rPerson;rPerson=function(c,x,a,now,isDoc,sit){if(!(c.canvas.id=
 /* ---------- меню ---------- */
 const G3QN=['низкое','среднее','высокое'];
 const _menu22=menu;menu=function(){_menu22();const a=$('mGfx')||$('mStep')||$('mWT');if(!a)return;const ok=g3Avail();a.insertAdjacentHTML('afterend',`<br><a href="#" id="m3d" style="color:#1f6f68;font-weight:bold">Графика: ${ok?(D.g3off?'2D':'3D'):'2D (3D не поддерживается)'}</a>${ok&&!D.g3off?` · <a href="#" id="m3q" style="color:#1f6f68">Качество 3D: ${D.g3q==null?'авто':G3QN[D.g3q]}</a>`:''}`);
- $('m3d').onclick=e=>{e.preventDefault();if(!ok)return;D.g3off=!D.g3off;dSave();menu();};if($('m3q'))$('m3q').onclick=e=>{e.preventDefault();D.g3q=D.g3q==null?2:D.g3q===0?null:D.g3q-1;G3.q=2;dSave();G3V.key='';menu();};};
+ $('m3d').onclick=e=>{e.preventDefault();if(!ok)return;D.g3off=!D.g3off;dSave();menu();};if($('m3q'))$('m3q').onclick=e=>{e.preventDefault();D.g3q=D.g3q==null?2:D.g3q===0?null:D.g3q-1;try{localStorage.removeItem('kk_g3lvl');}catch(_){}g3Start();dSave();G3V.key='';menu();};};
 menu();
 
 /* ================= v25: БОЛЬШОЙ ГОРОД. Часть 1: карта, базар, метро, места, поручения ================= */
@@ -10138,6 +10151,10 @@ const STACT={res:'Акт I · Ординатура',poly:'Акт II · Поли�
 function stRel(k,v){const s=sty();s.rel[k]=clamp((s.rel[k]||0)+v,-6,10);}
 function stQueue(key,cid,name,sex,age,delay){sty().pq.push({key,cid,name,sex,age,from:D.day+(delay||1)});}
 function stDay(){return D.day-(sty().t0||D.day);}
+/* дней после главы id (−1 — ещё не было): чтобы акты II и III шли в своём темпе, когда бы игрок до них ни дошёл */
+const stAft=id=>{const d=sty().done[id];return d==null?-1:D.day-d;};
+/* главы акта II написаны от лица врача: медсестре, лаборанту и другим их не показываем */
+const stRole=()=>{const r=typeof pRole==='function'?pRole():'res';return D.stage!=='poly'||r==='res'||r==='doc';};
 const stFl=k=>!!sty().f[k];
 /* fx: e — энергия, m — настроение, g — деньги, r — репутация, x — опыт, rel — отношения */
 function stFx(o){if(!o)return '';const a=[];
@@ -10188,20 +10205,20 @@ const CHS=[
  o:[{t:'Повторять до поздней ночи',fx:{e:-12,x:15,m:-2},res:'К полуночи вы повторяете схемы вслух и почти слышите ответы. Утром будет тяжело, но знания свежие.'},
     {t:'Лечь спать вовремя',fx:{e:10,m:8},res:'Вы засыпаете быстро. Знания никуда не денутся, а выспавшейся голове думать легче.'}]},
 /* ---------- АКТ II: ПОЛИКЛИНИКА ---------- */
-{id:'poly1',act:'poly',t:'Новая работа',ic:'🏢',w:()=>D.stage==='poly',
+{id:'poly1',act:'poly',t:'Новая работа',ic:'🏢',w:()=>D.stage==='poly'&&stRole(),
  tx:d=>['Первое утро в поликлинике. Заведующая показывает вам кабинет и говорит прямо:','— Тут план по потоку. Но я бы предпочла, чтобы вы лучше принимали меньше пациентов, чем ошибались. Решайте сами, но помните: жалобы приходят ко мне.'],
  o:[{t:'Работать на качество',fx:{rel:{pat:2,hon:1},r:2},res:'Приёмы будут долгими, но пациенты уходят довольными, а ошибок вы допускаете меньше.',f:()=>{sty().f.quality=1;}},
     {t:'Выполнять план по потоку',fx:{g:60,rel:{pat:-1}},res:'Премия за поток приходит быстро. Но не всегда успеваете всё объяснить.',f:()=>{sty().f.flow=1;}}]},
-{id:'malika',act:'poly',t:'Малика, семнадцать лет',ic:'👧',w:()=>D.stage==='poly'&&stDay()>=40,
+{id:'malika',act:'poly',t:'Малика, семнадцать лет',ic:'👧',w:()=>D.stage==='poly'&&stAft('poly1')>=4,
  tx:d=>['На приём приходит молодая девушка с мамой. Малика прячет лицо под волосами: «Все в школе называют меня “ёж”».','Мама просит «чего-нибудь быстрого и сильного». Малика молчит и только теребит рукав.'],
  o:[{t:'Поговорить с Маликой отдельно',fx:{e:-4,rel:{pat:2,hon:1},m:3},res:'Когда мама выходит, Малика рассказывает, как давно скрывает лицо. Вы спокойно объясняете, что лечение займёт время.',f:()=>stQueue('malika','acne_m','Малика','f',17,2)},
     {t:'Обсудить всё вместе с мамой',fx:{rel:{pat:1}},res:'Мама слушает внимательно, но Малика так и не поднимает глаз.',f:()=>stQueue('malika','acne_m','Малика','f',17,2)}]},
-{id:'complaint',act:'poly',t:'Жалоба',ic:'📨',w:()=>D.stage==='poly'&&stDay()>=48&&(stFl('flow')||stFl('quality')),
+{id:'complaint',act:'poly',t:'Жалоба',ic:'📨',w:()=>D.stage==='poly'&&stAft('poly1')>=9&&(stFl('flow')||stFl('quality')),
  tx:d=>stFl('flow')?['Заведующая зовёт вас к себе. На столе письмо: пациент жалуется, что «врач не дослушал и выписал на ходу».','Дело в формулировке, но по сути правда: вы действительно спешили.']:['Заведующая вызывает вас к себе, но не ругает. На столе благодарность от пациента: «Доктор всё объяснил и нарисовал схему».','Заведующая улыбается: «Не все в поликлинике так работают».'],
  o:d=>stFl('flow')?[{t:'Признать ошибку и извиниться',fx:{r:-1,rel:{hon:2,pat:1}},res:'Вы звоните пациенту и извиняетесь. Он смягчается и обещает прийти снова.'},
     {t:'Оправдаться загруженностью',fx:{r:-3,rel:{hon:-1,pat:-1}},res:'Заведующая вздыхает: «Понимаю, но пациентам до нашей загруженности дела нет».'}]:
    [{t:'Поблагодарить',fx:{r:3,m:5,rel:{pat:1}},res:'Благодарность вешают на доску. Коллеги начинают относиться к вам с уважением.'}]},
-{id:'offer',act:'poly',t:'Выгодное предложение',ic:'💼',w:()=>D.stage==='poly'&&(D.money+D.savings)>=1500,
+{id:'offer',act:'poly',t:'Выгодное предложение',ic:'💼',w:()=>D.stage==='poly'&&stRole()&&stAft('poly1')>=2&&(D.money+D.savings)>=1500,
  tx:d=>['К вам подходит знакомый предприниматель: «Откроешь клинику? Я вложусь. Условие одно: в рекламе пообещаем “полное излечение за неделю”. Так пациенты идут сами».','Звучит выгодно, но вы знаете, что для многих кожных болезней таких обещаний нет.'],
  o:[{t:'Отказаться от такой рекламы',fx:{rel:{hon:3,pat:1},m:3},res:'Предприниматель пожимает плечами. Вы будете собирать пациентов медленнее, но честно.',f:()=>{sty().f.noHype=1;}},
     {t:'Согласиться ради быстрого старта',fx:{g:200,r:-3,rel:{hon:-3}},res:'Деньги приходят сразу. Но совесть тихо ноет, и в чатах уже спрашивают, правда ли «за неделю».',f:()=>{sty().f.hype=1;}}]},
@@ -10209,12 +10226,12 @@ const CHS=[
 {id:'clinic1',act:'clinic',t:'Открытие клиники',ic:'🏥',w:()=>D.stage==='clinic',
  tx:d=>{const L=['Вывеска повешена, цветы расставлены. Ваша собственная клиника открывается сегодня.'];if(sty().res.khur>=70)L.push('Первой приходит Хуршида-опа с букетом и пловом в кастрюле. «Я же говорила, что вы хороший доктор».');if(stFl('edu'))L.push('Несколько человек пришли именно после вашего видео про «чудо-мазь».');if(stFl('hype'))L.push('Но у входа уже стоит человек с претензией: «Вы обещали излечение за неделю!»');return L;},
  o:d=>[{t:'Принять поздравления',fx:{m:8,r:2,g:(sty().res.khur>=70?100:0)},res:'Открытие прошло тепло. Теперь вся ответственность на вас.'}]},
-{id:'staff',act:'clinic',t:'Сотрудница просит прибавку',ic:'🧑‍💼',w:()=>D.stage==='clinic'&&stDay()>=70,
+{id:'staff',act:'clinic',t:'Сотрудница просит прибавку',ic:'🧑‍💼',w:()=>D.stage==='clinic'&&stAft('clinic1')>=6,
  tx:d=>['Медсестра, которая работает с вами с первого дня, заходит в кабинет: «Доктор, я не прошу много. Но цены растут, а я хожу к вам пешком».','Она хорошо знает пациентов и ни разу вас не подвела.'],
  o:[{t:'Повысить зарплату',fx:{g:-80,m:4,rel:{hon:1}},res:'Она не сдерживает улыбки. Клиника тоже выигрывает: довольные сотрудники работают лучше.',f:()=>{sty().f.staffOk=1;}},
     {t:'Объяснить, что пока не получится',fx:{rel:{hon:1},m:-2},res:'Вы честно показываете цифры. Она кивает: «Спасибо, что не обманули».'},
     {t:'Отказать',fx:{m:-3,r:-2},res:'Она молча выходит. Спустя неделю по клинике ползут слухи.'}]},
-{id:'finale',act:'clinic',t:'Год спустя',ic:'🌅',w:()=>D.stage==='clinic'&&stDay()>=90,
+{id:'finale',act:'clinic',t:'Год спустя',ic:'🌅',w:()=>D.stage==='clinic'&&stAft('clinic1')>=20,
  tx:d=>{const r=sty().rel,L=['Вечер. Последний пациент ушёл, коридор пуст. Вы садитесь за стол и невольно вспоминаете путь от первого утра в центре.'];
    L.push(r.mentor>=3?'Наставник в итоге стал для вас больше, чем преподавателем: он часто звонит посоветоваться.':'Наставник остался строгим, но справедливым человеком из прошлого.');
    L.push(r.tim>=2?'Тимур работает неподалёку, вы всё ещё встречаетесь по пятницам.':'С Тимуром вы видитесь редко: каждому хватает своих дел.');
@@ -10231,15 +10248,22 @@ function stShow(c,back){const s=sty();const tx=c.tx(),os=typeof c.o==='function'
   for(const b of document.querySelectorAll('#ov [data-so]'))b.onclick=()=>{audioInit();SND.tick();const o=os[+b.dataset.so];s.done[c.id]=D.day;s.pick[c.id]=+b.dataset.so;s.last=D.day;if(o.f)o.f();const sm=stFx(o.fx);dSave();
     dShow(`<div class="card"><h2>${c.ic} ${c.t}</h2><p>${o.res}</p>${sm?`<div class="client"><b>${sm}</b></div>`:''}<div class="row"><button class="btn" id="stOk">Дальше →</button></div></div>`);$('stOk').onclick=()=>{achCheck();(back||dHome)();};};}
 /* ---------- экран «Сюжет» ---------- */
+const stMiss=c=>['res','poly','clinic'].indexOf(c.act)<['res','poly','clinic'].indexOf(D.stage);
 function stScreen(back){const s=sty();const n=CHS.filter(c=>s.done[c.id]).length;
   const rel=Object.keys(STR).map(k=>dBar(STR[k][0]+' '+STR[k][1],clamp(50+s.rel[k]*8,0,100),s.rel[k]>=0?'#2fa596':'#d9443f',(s.rel[k]>0?'+':'')+s.rel[k])).join('');
-  const L=CHS.map(c=>{const d=s.done[c.id];return `<div class="client" style="${d?'':'opacity:.5'}"><div><b>${d?c.ic:'🔒'} ${d?c.t:'Впереди'}</b>${d?` <span class="small">· день ${d}</span>`:''}</div>${d?`<div class="small">${(typeof c.o==='function'?c.o():c.o)[s.pick[c.id]||0]?.t||''}</div>`:`<div class="small">${STACT[c.act]}</div>`}</div>`;}).join('');
+  const L=CHS.map(c=>{const d=s.done[c.id];return `<div class="client" style="${d?'':'opacity:.5'}"><div><b>${d?c.ic:'🔒'} ${d?c.t:stMiss(c)?'Пропущена':'Впереди'}</b>${d?` <span class="small">· день ${d}</span>`:''}</div>${d?`<div class="small">${(typeof c.o==='function'?c.o():c.o)[s.pick[c.id]||0]?.t||''}</div>`:`<div class="small">${STACT[c.act]}</div>`}</div>`;}).join('');
   const pq=s.pq.length?`<p class="small">Ждут приёма: ${s.pq.map(q=>q.name).join(', ')}</p>`:'';
   dShow(`<div class="card"><h2>📖 Сюжет · ${n}/${CHS.length}</h2><p class="small">${STACT[D.stage]}. Главы приходят по утрам, ваши решения влияют на то, что будет дальше.</p><div class="client">${rel}</div>${pq}${L}<div class="row"><button class="btn alt" id="stB">← Назад</button></div></div>`);$('stB').onclick=back;}
 /* ---------- возвращающиеся пациенты ---------- */
-const _startShift26=startShift;startShift=function(kind){_startShift26.apply(this,arguments);const sh=D.shift,s=sty();if(!sh||kind==='duty')return;
-  const q=s.pq.find(x=>x.from<=D.day);if(!q)return;const i=sh.list.findIndex(p=>p.type==='new');if(i<0)return;
-  s.pq.splice(s.pq.indexOf(q),1);const p=newPat(q.cid);p.name=q.name;p.sex=q.sex;p.age=q.age;p.story=q.key;sh.list[i]=p;dSave();dShiftHub();};
+/* подмену делаем ДО показа смены: иначе в коридоре уже сидит другой пациент, а жалоба остаётся от чужого пола и возраста */
+const _startShift26=startShift;startShift=function(kind){const s=sty(),q=kind==='duty'?null:s.pq.find(x=>x.from<=D.day);if(!q)return _startShift26.apply(this,arguments);
+  const hub=dShiftHub;let hit=0;dShiftHub=()=>{hit++;};try{_startShift26.apply(this,arguments);}finally{dShiftHub=hub;}if(!hit)return;
+  const sh=D.shift,i=sh&&['work','clinic'].includes(sh.kind)&&sh.list?sh.list.findIndex(p=>p.type==='new'):-1;
+  if(i>=0){s.pq.splice(s.pq.indexOf(q),1);const t=DCASES[q.cid],p=stPat(q);sh.list[i]=p;const j=sh.list.findIndex((x,n)=>n!==i&&x.cid===q.cid&&x.type==='new');if(j>=0&&t)sh.list[j]=newPat(pickDCase(sh.list.map(x=>x.cid)));dSave();}
+  dShiftHub();};
+/* жалоба подбирается под пол и возраст героя */
+function stPat(q){let p=newPat(q.cid);const V=typeof VOICE_D!=='undefined'&&VOICE_D[q.cid];p.name=q.name;p.sex=q.sex;p.age=q.age;p.story=q.key;delete p.co;
+  if(V){const ok=V.v.map((v,i)=>i).filter(i=>{const v=V.v[i];return !(v.g&&v.g!==q.sex)&&!(v.a&&(q.age<v.a[0]||q.age>v.a[1]));});p.vi=ok.length?pick(ok):-1;}return p;}
 const _after26=afterPatient;afterPatient=function(score){const sh=D.shift,p=sh&&sh.list[sh.i];if(p&&p.story){sty().res[p.story.replace(/\d+$/,'')]=score;toast('📖 '+p.name+': история продолжится','',2400);}return _after26.apply(this,arguments);};
 /* ---------- встраивание ---------- */
 const _dHome26=dHome;dHome=function(){const c=stNext();if(c)return stShow(c,dHome);const r=_dHome26.apply(this,arguments);const a=$('dBk');if(a&&!$('dSty'))a.insertAdjacentHTML('afterend','<button class="btn alt" id="dSty">📖 Сюжет</button>');if($('dSty'))$('dSty').onclick=()=>stScreen(dHome);return r;};
@@ -10345,6 +10369,74 @@ function dcScreen(back){const d=dcD(),cl=D.stage==='clinic';if(DCS.id==='clinic'
  $('dcB').onclick=back;}
 const _wLap27=wLaptop;wLaptop=function(){_wLap27();const a=$('lBk');if(a&&!$('lDc')){a.insertAdjacentHTML('beforebegin',btn('lDc','🛋 Обустройство','Купить и расставить мебель дома'+(D.stage==='clinic'?' и в клинике.':'.')));$('lDc').onclick=()=>dcScreen(wLaptop);}};
 ACH.push(['dc3','🪴','Свой уголок','Купить 3 предмета обстановки.',()=>dcCnt()>=3],['dc8','🏡','Уютный дом','Расставить 8 предметов.',()=>dcCnt()>=8],['dc15','🛋️','Дизайнер','Расставить 15 предметов.',()=>dcCnt()>=15]);
+
+/* ================= v30: быстрее на телефоне и понятнее новичку ================= */
+/* ---------- лишняя работа, которую игрок не видит ---------- */
+const optTop=()=>EMX.on||X3.on;                                   /* поверх всего открыт полноэкранный 3D-осмотр или неотложка */
+const optHid=()=>WS.on||optTop()||(!!SCENE&&bgc.style.display==='block'); /* лицо косметологии закрыто: не рисуем его 60 раз в секунду */
+/* 2D-подложка карты нужна только в 2D; если 3D отключится, её построит wDraw */
+const _wBake28=wBake;wBake=function(id){return g3On()?null:_wBake28(id);};
+{const st=document.createElement('style');st.textContent=`
+#whud #wMenu{display:none}
+#bMus{background:rgba(255,255,255,.82)!important;padding:8px 6px!important;min-width:44px;font-size:19px!important;line-height:1}
+@media(pointer:coarse){.ts,#whud > div > div:first-child,#ov.scene .card{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}#ov.scene .card{background:rgba(255,255,255,.96)}}
+#wGo{pointer-events:auto;margin-top:5px;min-height:40px;width:100%;padding:6px 10px;font-size:13px;text-align:left;border:0;border-radius:10px;background:#f0c24b;color:#2b2410;font-weight:700;cursor:pointer}
+#wGo:active{transform:translateY(1px)}
+.lgrp{font-size:13px;font-weight:700;color:#4a6b68;margin:14px 0 4px}`;document.head.appendChild(st);}
+/* кнопка «заново» в шапке работает только в тренировке процедур: в остальное время не показываем */
+{const f=()=>{const b=$('bRe');if(b)b.style.visibility=S.proc&&!S.career?'visible':'hidden';};setInterval(f,700);f();}
+/* ---------- «Что дальше»: одна жёлтая кнопка, которая всегда ведёт к следующему шагу ---------- */
+const gdExam=()=>D.stage==='res'&&D.day>=29&&D.xp>=600&&D.day>=D.examAt&&ctOwe()<=0;
+const gdOpen=()=>D.stage==='poly'&&D.money+D.savings>=ECON.clinicNeed&&D.rep>=65;
+function gdTo(ch){const p=wFind(ch)[0];if(!p)return;const a=wObjAct(ch,p[0],p[1]);if(a)wGoTo(p[0],p[1],()=>a.f());}
+function gdGoal(){const id=WS.id,ev=D.phase==='evening',sh=D.shift;if(!WS.pl)return null;
+ if(id==='home'){if(ev)return {t:'Планы на вечер и сон',f:()=>gdTo('B')};
+  if(gdExam())return {t:'Сдать аттестацию',f:wCards};if(gdOpen())return {t:'Открыть свою клинику',f:wCards};
+  if(isWork()&&(D.mood<=5||(D.stage==='res'&&D.ct&&D.ct.block)))return {t:'Решить, что делать сегодня',f:wCards};
+  return isWork()?{t:'Выйти на работу',f:()=>gdTo('D')}:{t:'Выбрать, как провести выходной',f:wCards};}
+ if(id==='city'){if(ev||!isWork())return {t:'Вернуться домой',f:gdHome};
+  return {t:D.stage==='clinic'?'Дойти до своей клиники':'Дойти до центра',f:()=>{const p=ctPl('center'),a=wObjAct('c',p[4],p[5]);CTS.goal=[p[4],p[5]];wGoTo(p[4],p[5],()=>{CTS.goal=null;if(a)a.f();});}};}
+ if((id==='c1'||id==='c2')&&sh&&sh.kind==='ward')return null;
+ if((id==='c1'||id==='c2')&&sh&&sh.list&&sh.list[sh.i]){if(id!==WS.work)return {t:'Дойти до своего кабинета',f:navGo};return {t:'Пригласить: '+sh.list[sh.i].name,f:wInvite};}
+ if(id==='clinic'&&sh&&sh.list&&sh.list[sh.i])return {t:'Пригласить: '+sh.list[sh.i].name,f:wInvite};
+ return null;}
+function gdHome(){const p=ctPl('home'),a=wObjAct('h',p[4],p[5]);CTS.goal=[p[4],p[5]];wGoTo(p[4],p[5],()=>{CTS.goal=null;if(a)a.f();});}
+function gdMount(){const t=$('wTip');if(!t||$('wGo'))return;const g=gdGoal();if(!g)return;t.insertAdjacentHTML('afterend','<button id="wGo"></button>');const b=$('wGo');b.textContent='🎯 '+g.t+' →';b.onclick=()=>{audioInit();SND.tick();const q=gdGoal();if(q)q.f();};}
+const _wHud28=wHud;wHud=function(){_wHud28();gdMount();};
+/* ---------- первые дни: одна новая возможность в день, а не всё сразу ---------- */
+const GDD={
+ 1:['Первый день','Жёлтая кнопка 🎯 сама ведёт к следующему шагу. Можно ходить и самому: джойстиком или касанием пола. Сегодня просто примите пациентов.'],
+ 2:['Ноутбук дома','В нём всё, что не приём: деньги, контракт, сюжет, друзья. Энергия восстанавливается сном.'],
+ 3:['3D-осмотр','На шаге «Осмотр» пациента можно вращать, а сыпь смотреть под дерматоскопом. Находки повышают балл.'],
+ 4:['Неотложка','Во время смены могут срочно вызвать к больному. Потренируйтесь заранее: ноутбук → «Неотложная помощь».'],
+ 5:['Деньги','В ординатуре не платят: следите за контрактом и бюджетом. Подработать можно вечером или на дежурстве в выходной.'],
+ 6:['Выходной','Сегодня можно гулять: базар, парк, кино, метро. Кнопка 🗺 «Карта» доведёт до любого места.'],
+ 8:['Свой дом','Ноутбук → «Обустройство»: мебель даёт прибавку к настроению каждое утро.'],
+ 10:['Наука и друзья','Из разобранных случаев можно писать тезисы и статьи, а друзья и наставник дают задания.']};
+function gdDay(){if(!D.prof||D.phase!=='morning'||D.shift||D.evt)return;const g=D.gd||(D.gd={d:{}});const k=D.day;if(!GDD[k]||g.d[k])return;
+ if(k===5&&D.stage!=='res'){g.d[k]=1;return;}
+ const h=$('whud');if(!h||!WS.on||$('gdT'))return;
+ h.insertAdjacentHTML('beforeend',`<div id="gdT" role="dialog" style="position:absolute;left:14px;right:14px;top:46%;max-width:420px;margin:0 auto;background:#fff;color:#22383c;border-radius:16px;padding:14px;pointer-events:auto;box-shadow:0 12px 36px rgba(0,0,0,.4);z-index:9"><b style="font-size:16px">💡 ${GDD[k][0]}</b><p style="margin:6px 0 10px;font-size:14px;line-height:1.4">${GDD[k][1]}</p><button class="btn" id="gdOk" style="width:100%">Понятно</button>${k===1?'':'<div style="text-align:center;margin-top:8px"><a href="#" id="gdNo" style="color:#1f6f68;font-size:13px">Больше не показывать советы</a></div>'}</div>`);
+ $('gdOk').onclick=()=>{SND.tick();g.d[k]=1;dSave();$('gdT').remove();};if($('gdNo'))$('gdNo').onclick=e=>{e.preventDefault();for(const q in GDD)g.d[q]=1;dSave();$('gdT').remove();};}
+const _wHome28=wHome;wHome=function(){_wHome28.apply(this,arguments);gdDay();};
+const _wHud28b=wHud;wHud=function(){const t=$('gdT');_wHud28b();if(t&&WS.id==='home')$('whud').appendChild(t);};
+/* ---------- ноутбук: разделы вместо одного длинного списка ---------- */
+const GDL=[['Работа и деньги',['lCl','lFin','lCt']],['Учёба',['lEm','lBk','lAtl','lSci']],['Жизнь и сюжет',['lSty','lSoc','lDc','lAch']]];
+const _wLap28=wLaptop;wLaptop=function(){_wLap28();const back=$('lB');if(!back)return;const row=back.parentNode;
+ for(const [t,ids] of GDL){const L=ids.map($).filter(Boolean);if(!L.length)continue;const h=document.createElement('div');h.className='lgrp';h.textContent=t;row.before(h);for(const b of L)row.before(b);}};
+/* ---------- «Как играть» в меню ---------- */
+function gdHelp(){dShow(`<div class="card"><h2>❓ Как играть</h2>
+ <p><b>Ход дня.</b> Утром выйти на работу, принять пациентов, вечером выбрать занятие и лечь спать. Жёлтая кнопка 🎯 всегда ведёт к следующему шагу.</p>
+ <p><b>Приём.</b> Шесть шагов: жалоба, анамнез, осмотр, анализы, диагноз, лечение. На него 20 игровых минут: лишние анализы и опасные назначения снижают балл. Через несколько дней пациент придёт на контроль.</p>
+ <p><b>Управление.</b> Касание пола или предмета, джойстик слева внизу, на компьютере WASD и клавиша E. Протяжка поворачивает камеру, щипок или колесо меняет масштаб.</p>
+ <p><b>Показатели.</b> ⚡ энергия, 🙂 настроение, 🧠 концентрация (от сна и отдыха), 💪 спортивная форма, ⭐ репутация. При усталости врач пропускает ответы пациента.</p>
+ <p><b>Цель.</b> Ординатура → аттестация (с 29-го дня, 600 опыта, без долга по контракту) → поликлиника → своя клиника.</p>
+ <p><b>Если телефон тормозит.</b> Меню → «Качество 3D». На «авто» игра сама снижает качество.</p>
+ <div class="row">${D.gd&&Object.keys(D.gd.d).length?'<button class="btn alt" id="ghR">Показать советы снова</button>':''}<button class="btn" id="ghB">← Меню</button></div></div>`);
+ $('ghB').onclick=menu;if($('ghR'))$('ghR').onclick=()=>{D.gd={d:{}};for(const q in GDD)if(+q<D.day)D.gd.d[q]=1;dSave();toast('Советы включены','good',1500);menu();};}
+const _menu28=menu;menu=function(){_menu28();const a=$('mDoc');if(a&&!$('mHow')){a.insertAdjacentHTML('afterend','<button class="pbtn" id="mHow"><b>❓ Как играть</b>Коротко: ход дня, приём, управление.</button>');$('mHow').onclick=()=>{SND.tick();gdHelp();};}};
+/* старые сохранения: советы первых дней не нужны */
+if(D.prof&&D.day>10&&!D.gd){D.gd={d:{}};for(const q in GDD)D.gd.d[q]=1;}
 
 
 </script>

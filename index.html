@@ -10462,7 +10462,7 @@ function gdHelp(){dShow(`<div class="card"><h2>❓ Как играть</h2>
  <p><b>Если телефон тормозит.</b> Меню → «Качество 3D». На «авто» игра сама снижает качество.</p>
  <div class="row">${D.gd&&Object.keys(D.gd.d).length?'<button class="btn alt" id="ghR">Показать советы снова</button>':''}<button class="btn" id="ghB">← Меню</button></div></div>`);
  $('ghB').onclick=menu;if($('ghR'))$('ghR').onclick=()=>{D.gd={d:{}};for(const q in GDD)if(+q<D.day)D.gd.d[q]=1;dSave();toast('Советы включены','good',1500);menu();};}
-const _menu28=menu;menu=function(){_menu28();const a=$('mDoc');if(a&&!$('mHow')){a.insertAdjacentHTML('afterend','<button class="pbtn" id="mHow"><b>❓ Как играть</b>Коротко: ход дня, приём, управление. Версия игры: 34.</button>');$('mHow').onclick=()=>{SND.tick();gdHelp();};}};
+const _menu28=menu;menu=function(){_menu28();const a=$('mDoc');if(a&&!$('mHow')){a.insertAdjacentHTML('afterend','<button class="pbtn" id="mHow"><b>❓ Как играть</b>Коротко: ход дня, приём, управление. Версия игры: 35.</button>');$('mHow').onclick=()=>{SND.tick();gdHelp();};}};
 /* старые сохранения: советы первых дней не нужны */
 if(D.prof&&D.day>10&&!D.gd){D.gd={d:{}};for(const q in GDD)D.gd.d[q]=1;}
 
@@ -10539,6 +10539,98 @@ function pxEnd(){const R=PXR,g=pxG(),n=R.L.length,ok=R.L.filter(e=>e.a===0).leng
 /* ---------- входы: ноутбук дома и главное меню ---------- */
 const _wLap29=wLaptop;wLaptop=function(){_wLap29();const a=$('lBk');if(a&&!$('lPx')){a.insertAdjacentHTML('beforebegin',btn('lPx','📋 Экзамен по протоколам','Вопросы по НКП, слабые темы, разбор ошибок.'));$('lPx').onclick=()=>{SND.tick();pxHome(wLaptop);};}};
 const _menu29=menu;menu=function(){_menu29();const a=$('mHow')||$('mDoc');if(a&&!$('mPx')){a.insertAdjacentHTML('beforebegin','<button class="pbtn" id="mPx"><b>📋 Экзамен по протоколам</b>Вопросы по протоколам центра. Игра помнит слабые темы.</button>');$('mPx').onclick=()=>{audioInit();SND.tick();pxHome(menu);};}};
+
+/* ================= v35: игровое главное меню с переходами ================= */
+const GM={page:'home',dir:0,splash:false,busy:false};
+(function(){const s=document.createElement('style');s.textContent=`
+#ov.gmov{background:linear-gradient(160deg,#0d3b37,#146b62,#0f4a52,#1c3552);background-size:300% 300%;animation:gmBg 14s ease infinite;padding:12px}
+#ov.gmov.scene{background:linear-gradient(160deg,rgba(13,59,55,.6),rgba(20,107,98,.35),rgba(28,53,82,.6))}
+@keyframes gmBg{0%,100%{background-position:0 0}50%{background-position:100% 100%}}
+#ov .gm{margin:auto;width:100%;max-width:440px;position:relative;color:#fff;animation:none}
+.gmfl{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.gmfl i{position:absolute;bottom:-40px;font-style:normal;opacity:0;animation:gmFly linear infinite}
+@keyframes gmFly{0%{transform:translateY(0) rotate(0);opacity:0}12%,80%{opacity:.35}100%{transform:translateY(-110vh) rotate(200deg);opacity:0}}
+.gm .hero{margin:0 auto 4px;animation:gmBob 3.5s ease-in-out infinite}
+.gm .hero svg{width:96px;height:96px}
+@keyframes gmBob{50%{transform:translateY(-6px)}}
+.gm h1{text-align:center;margin:0 0 2px;font-size:27px;color:#fff;background:none;-webkit-text-fill-color:#fff;text-shadow:0 3px 14px rgba(0,0,0,.4)}
+.gm h2{color:#fff;text-align:center;margin:4px 0 6px}
+.gm p.gmsub{color:#fff;text-align:center;opacity:.85;font-size:13px;margin:0 0 12px}
+.gmpg{position:relative}
+.gmpg.f{animation:gmR .32s cubic-bezier(.2,.9,.3,1) both}
+.gmpg.b{animation:gmL .32s cubic-bezier(.2,.9,.3,1) both}
+@keyframes gmR{from{opacity:0;transform:translateX(60px)}}
+@keyframes gmL{from{opacity:0;transform:translateX(-60px)}}
+.gm .pbtn{background:rgba(255,255,255,.95);border-color:transparent;box-shadow:0 4px 0 rgba(0,0,0,.25);border-radius:16px}
+.gm .pbtn:active{transform:translateY(3px) scale(.98);box-shadow:0 1px 0 rgba(0,0,0,.25)}
+.gm #mDoc{background:linear-gradient(135deg,#ffd166,#f29e4c);border-color:#fff!important;text-align:center;padding:14px}
+.gm #mDoc b{font-size:20px;color:#4a2a00}
+.gm #mDoc{color:#5a3a10}
+.gmrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.gmrow .pbtn{margin:0;text-align:center}
+.gmrow .pbtn i{display:block;font-style:normal;font-size:30px}
+.gmbox{background:rgba(255,255,255,.95);color:#1d2b2a;border-radius:16px;padding:10px 12px;margin-top:8px;font-size:15px;line-height:2}
+.gmbox a{display:inline-block}
+.gm .chk{color:#fff}
+.gm p.gmnote{color:#fff;text-align:center;font-size:11px;opacity:.7;margin-top:12px}
+#gmSplash{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;background:radial-gradient(circle at 50% 40%,#1f8f85,#0b2e2c 75%);cursor:pointer;transition:opacity .5s,transform .5s}
+#gmSplash.out{opacity:0;transform:scale(1.15);pointer-events:none}
+#gmSplash div{font-size:76px;animation:gmPop .8s cubic-bezier(.2,1.5,.4,1) both}
+#gmSplash h1{color:#fff;-webkit-text-fill-color:#fff;background:none;margin:8px 16px;animation:gmUp .7s .25s both}
+#gmSplash p{animation:gmBlink 1.4s 1s ease-in-out infinite both}
+@keyframes gmPop{from{transform:scale(0) rotate(-40deg)}}
+@keyframes gmUp{from{opacity:0;transform:translateY(24px)}}
+@keyframes gmBlink{0%,100%{opacity:.25}50%{opacity:1}}
+#gmCur{position:fixed;inset:0;z-index:59;display:flex;align-items:center;justify-content:center;font-size:64px;background:#0b2e2c;clip-path:circle(0% at 50% 60%);transition:clip-path .34s ease-in;pointer-events:none}
+#gmCur.on{clip-path:circle(150% at 50% 60%);pointer-events:auto}
+@media (prefers-reduced-motion:reduce){#ov.gmov,.gmfl i,.gm .hero,.gmpg{animation:none!important}}`;
+document.head.appendChild(s);})();
+
+/* круговая «шторка» между меню и игрой */
+function gmCurtain(icon,go){if(GM.busy)return;GM.busy=true;GM.page='home';
+  const c=document.createElement('div');c.id='gmCur';c.textContent=icon;document.body.appendChild(c);void c.offsetWidth;c.classList.add('on');
+  setTimeout(()=>{try{go();}finally{c.style.transition='clip-path .4s ease-out';c.classList.remove('on');setTimeout(()=>{c.remove();GM.busy=false;},420);}},380);}
+function gmGo(p){GM.dir=p==='home'?-1:1;GM.page=p;SND.tick();menu();}
+
+function gmSplash(){if(GM.splash)return;GM.splash=true;const d=document.createElement('div');d.id='gmSplash';
+  d.innerHTML='<div>🩺</div><h1>Кабинет дерматолога</h1><p>Коснитесь, чтобы начать</p>';document.body.appendChild(d);
+  d.onclick=()=>{audioInit();SND.ok();d.classList.add('out');setTimeout(()=>d.remove(),520);};}
+
+function gmBuild(){const ov=$('ov'),card=ov.querySelector('.card');if(!card||!$('mDoc'))return;
+  const el=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e;};
+  const root=el('div','card gm');root.style.cssText='background:none;box-shadow:none;border:0;padding:0;backdrop-filter:none;-webkit-backdrop-filter:none';
+  const fl=el('div','gmfl',['🩺','🔬','💊','🧴','✨','🧫','💉','🌿','✨','🩹'].map((x,i)=>`<i style="left:${(i*37+5)%95}%;font-size:${16+i*5%18}px;animation-duration:${9+i*3%8}s;animation-delay:-${i*2.3}s">${x}</i>`).join(''));
+  const pg={};for(const k of ['home','learn','set'])pg[k]=el('div','gmpg');
+  const take=(to,id)=>{const n=$(id);if(n)pg[to].appendChild(n);return n;};
+  const hero=card.querySelector('.hero'),h1=card.querySelector('h1'),note=[...card.querySelectorAll('p.small')].find(p=>/Обучающая игра/.test(p.textContent));
+  if(hero)pg.home.appendChild(hero);if(h1)pg.home.appendChild(h1);
+  pg.home.appendChild(el('p','gmsub','Симулятор врача-дерматовенеролога'));
+  const doc=$('mDoc'),go=D.day>1||D.stats.pat>0;
+  doc.innerHTML=`<b>▶ ${go?'Продолжить · день '+D.day:'Начать игру'}</b>Жизнь дерматолога: пациенты, смены, город`;pg.home.appendChild(doc);
+  pg.learn.appendChild(el('h2',null,'🎓 Обучение'));pg.set.appendChild(el('h2',null,'⚙️ Настройки'));
+  for(const id of ['mPx','mE','mT'])take('learn',id);
+  const ex=$('ex2');if(ex)pg.learn.appendChild(ex.closest('label'));
+  for(const id of ['mB','mHow'])take('learn',id);
+  const links=el('div','gmbox');for(const id of ['mWT','mJoy','mStep','mGfx','m3d','m3q']){const a=$(id);if(a){links.appendChild(a);links.appendChild(el('br'));}}pg.set.appendChild(links);
+  take('set','bgmBox');const bb=pg.set.querySelector('#bgmBox');if(bb){bb.className='gmbox';bb.removeAttribute('style');}
+  const resets=el('div','gmbox');for(const id of ['mR','mDR']){const a=$(id);if(a){resets.appendChild(a);resets.appendChild(el('br'));}}if(resets.children.length)pg.set.appendChild(resets);
+  const tile=(id,ic,t,fn)=>{const b=el('button','pbtn',`<i>${ic}</i><b>${t}</b>`);b.id=id;if(fn)b.onclick=fn;return b;};
+  const row=el('div','gmrow');const mc=$('mC');
+  if(mc){mc.innerHTML=`<i>💄</i><b>Косметолог</b>`;row.appendChild(mc);}
+  row.appendChild(tile('gmLearn','🎓','Обучение',()=>gmGo('learn')));row.appendChild(tile('gmSet','⚙️','Настройки',()=>gmGo('set')));
+  const hp=tile('gmHelp','❓','Как играть',()=>{SND.tick();gdHelp();});row.appendChild(hp);pg.home.appendChild(row);
+  /* всё незнакомое (кнопки будущих модулей) не теряется */
+  for(const n of [...card.querySelectorAll('button[id],a[id]')])if(!root.contains(n)&&!Object.values(pg).some(p=>p.contains(n)))pg.home.appendChild(n);
+  if(note){note.className='gmnote';pg.home.appendChild(note);}
+  for(const k of ['learn','set']){const b=el('button','pbtn','<b>← Назад</b>');b.id='gmBack_'+k;b.onclick=()=>gmGo('home');pg[k].appendChild(b);}
+  const cur=pg[GM.page]||pg.home;if(GM.dir)cur.classList.add(GM.dir>0?'f':'b');GM.dir=0;
+  root.appendChild(cur);ov.innerHTML='';ov.appendChild(fl);ov.appendChild(root);ov.classList.add('gmov');ov.scrollTop=0;
+  [...cur.querySelectorAll('.pbtn')].forEach((b,i)=>b.style.animationDelay=(60+i*50)+'ms');
+  /* шторка при входе в игру */
+  for(const [id,ic] of [['mDoc','🩺'],['mC','💄'],['mT','🧖'],['mE','🎓']]){const b=root.querySelector('#'+id);if(b&&b.onclick){const f=b.onclick;b.onclick=e=>{SND.tick();audioInit();gmCurtain(ic,()=>f.call(b,e));};}}}
+const _show30=showOv;showOv=function(h){$('ov').classList.remove('gmov');_show30(h);};
+const _menu30=menu;menu=function(){const d=GM.dir;_menu30();GM.dir=d;gmBuild();};
+menu();gmSplash();
 
 
 </script>

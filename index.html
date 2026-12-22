@@ -10462,7 +10462,7 @@ function gdHelp(){dShow(`<div class="card"><h2>❓ Как играть</h2>
  <p><b>Если телефон тормозит.</b> Меню → «Качество 3D». На «авто» игра сама снижает качество.</p>
  <div class="row">${D.gd&&Object.keys(D.gd.d).length?'<button class="btn alt" id="ghR">Показать советы снова</button>':''}<button class="btn" id="ghB">← Меню</button></div></div>`);
  $('ghB').onclick=menu;if($('ghR'))$('ghR').onclick=()=>{D.gd={d:{}};for(const q in GDD)if(+q<D.day)D.gd.d[q]=1;dSave();toast('Советы включены','good',1500);menu();};}
-const _menu28=menu;menu=function(){_menu28();const a=$('mDoc');if(a&&!$('mHow')){a.insertAdjacentHTML('afterend','<button class="pbtn" id="mHow"><b>❓ Как играть</b>Коротко: ход дня, приём, управление. Версия игры: 35.</button>');$('mHow').onclick=()=>{SND.tick();gdHelp();};}};
+const _menu28=menu;menu=function(){_menu28();const a=$('mDoc');if(a&&!$('mHow')){a.insertAdjacentHTML('afterend','<button class="pbtn" id="mHow"><b>❓ Как играть</b>Коротко: ход дня, приём, управление. Версия игры: 36.</button>');$('mHow').onclick=()=>{SND.tick();gdHelp();};}};
 /* старые сохранения: советы первых дней не нужны */
 if(D.prof&&D.day>10&&!D.gd){D.gd={d:{}};for(const q in GDD)D.gd.d[q]=1;}
 
@@ -10614,6 +10614,7 @@ function gmBuild(){const ov=$('ov'),card=ov.querySelector('.card');if(!card||!$(
   const links=el('div','gmbox');for(const id of ['mWT','mJoy','mStep','mGfx','m3d','m3q']){const a=$(id);if(a){links.appendChild(a);links.appendChild(el('br'));}}pg.set.appendChild(links);
   take('set','bgmBox');const bb=pg.set.querySelector('#bgmBox');if(bb){bb.className='gmbox';bb.removeAttribute('style');}
   const resets=el('div','gmbox');for(const id of ['mR','mDR']){const a=$(id);if(a){resets.appendChild(a);resets.appendChild(el('br'));}}if(resets.children.length)pg.set.appendChild(resets);
+  const sy=el('button','pbtn','<b>📲 Перенос прогресса</b>телефон ↔ компьютер, кодом или файлом');sy.id='gmSync';sy.onclick=()=>syOpen();pg.set.insertBefore(sy,pg.set.children[1]||null);
   const tile=(id,ic,t,fn)=>{const b=el('button','pbtn',`<i>${ic}</i><b>${t}</b>`);b.id=id;if(fn)b.onclick=fn;return b;};
   const row=el('div','gmrow');const mc=$('mC');
   if(mc){mc.innerHTML=`<i>💄</i><b>Косметолог</b>`;row.appendChild(mc);}
@@ -10631,6 +10632,107 @@ function gmBuild(){const ov=$('ov'),card=ov.querySelector('.card');if(!card||!$(
 const _show30=showOv;showOv=function(h){$('ov').classList.remove('gmov');_show30(h);};
 const _menu30=menu;menu=function(){const d=GM.dir;_menu30();GM.dir=d;gmBuild();};
 menu();gmSplash();
+
+/* ================= v36: перенос сохранения между устройствами (код или файл) ================= */
+const SY={keys:['kd_doc_v1','kk_career_v1','kk_pexam_v1','kd_prof_last'],bak:'kk_sync_backup',code:''};
+const syGet=k=>{try{return localStorage.getItem(k);}catch(e){return null;}};
+const syObj=s=>{try{const o=JSON.parse(s);return o&&typeof o==='object'?o:null;}catch(e){return null;}};
+
+const syB64=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s);};
+const syPipe=async(u,T)=>new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new T('gzip'))).arrayBuffer());
+
+async function syMake(){
+  if(syGet('kd_doc_v1'))dSave();if(syGet('kk_career_v1'))save(); /* только то, во что уже играли */
+  const data={};for(const k of SY.keys){const v=syGet(k);if(v!=null)data[k]=v;}
+  if(!data.kd_doc_v1&&!data.kk_career_v1&&!data.kk_pexam_v1)return '';
+  let u=new TextEncoder().encode(JSON.stringify({app:'kabinet',v:1,t:Date.now(),data})),pre='KAB1.';
+  if(window.CompressionStream){u=await syPipe(u,CompressionStream);pre='KAB1Z.';}
+  return pre+syB64(u);
+}
+async function syRead(text){
+  const s=String(text||'').replace(/\s+/g,''),m=s.match(/KAB1(Z?)\.([A-Za-z0-9+/=]+)/);
+  if(!m)throw new Error('Это не код сохранения: он начинается с «KAB1».');
+  let o;
+  try{let u=Uint8Array.from(atob(m[2]),c=>c.charCodeAt(0));
+    if(m[1]){if(!window.DecompressionStream)throw new Error('old');u=await syPipe(u,DecompressionStream);}
+    o=JSON.parse(new TextDecoder().decode(u));
+  }catch(e){throw new Error(e.message==='old'?'Этот браузер слишком старый и не может распаковать код. Обновите его.':'Код повреждён или скопирован не полностью.');}
+  if(!o||o.app!=='kabinet'||!o.data)throw new Error('Это сохранение другой программы.');
+  const data={};for(const k of SY.keys){const v=o.data[k];if(typeof v==='string'&&syObj(v))data[k]=v;}
+  if(!data.kd_doc_v1&&!data.kk_career_v1&&!data.kk_pexam_v1)throw new Error('В коде нет прогресса.');
+  return {t:Number(o.t)||0,data};
+}
+
+function syInfo(get){
+  const d=syObj(get('kd_doc_v1')),g=syObj(get('kk_career_v1')),p=get('kk_pexam_v1'),n=x=>Math.round(Number(x)||0);
+  return `🩺 Дерматолог: ${d?`день ${n(d.day)}, 💰${n(d.money)}, опыт ${n(d.xp)}, пациентов ${n(d.stats&&d.stats.pat)}`:'нет'}<br>`+
+    `💄 Косметолог: ${g?`день ${n(g.day)}, 💰${n(g.money)}, клиентов ${n(g.served)}`:'нет'}<br>📚 Экзамен по протоколам: ${p?'есть статистика':'нет'}`;
+}
+const syDate=t=>t?new Date(t).toLocaleString('ru-RU',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}):'неизвестно';
+
+/* запись с копией прежнего; после неё игра не должна ничего перезаписать до перезагрузки */
+function syWrite(data,exact){
+  const old={};for(const k of SY.keys){const v=syGet(k);if(v!=null)old[k]=v;}
+  try{
+    localStorage.setItem(SY.bak,JSON.stringify({t:Date.now(),data:old}));
+    for(const k in data)localStorage.setItem(k,data[k]);
+    if(exact)for(const k of SY.keys)if(data[k]==null)localStorage.removeItem(k); /* возврат: всё как было */
+  }catch(e){
+    for(const k in data){try{if(old[k]!=null)localStorage.setItem(k,old[k]);else localStorage.removeItem(k);}catch(x){}}
+    syMsg('Не удалось записать: браузер запрещает хранить данные или нет места. Прежний прогресс не тронут.');return;
+  }
+  Storage.prototype.setItem=function(){};location.reload();
+}
+function syMsg(t){const e=$('syMsg');if(e)e.textContent=t;}
+
+const syBtn=(id,t)=>`<button class="pbtn" id="${id}" style="text-align:center"><b>${t}</b></button>`;
+const syArea='width:100%;box-sizing:border-box;height:84px;font:12px monospace;border-radius:10px;padding:8px;word-break:break-all';
+
+async function syOpen(){
+  SND.tick();let code='';try{code=await syMake();}catch(e){}SY.code=code;
+  const bak=syObj(syGet(SY.bak));
+  showOv(`<div class="card"><h2>📲 Перенос прогресса</h2>
+    <p class="small">Сохраните прогресс на одном устройстве и загрузите на другом. Интернет и сервер не нужны.</p>
+    <p class="small">${syInfo(syGet)}</p>
+    <h3>1. Отсюда</h3>
+    ${code?syBtn('syFile','📄 Сохранить файлом')+syBtn('syCopy','📋 Скопировать код')+`<textarea id="syOut" readonly style="${syArea}">${code}</textarea><p class="small">Код длиной ${code.length} знаков.${code.length>4000?' Мессенджер может разрезать его на части, поэтому надёжнее файл.':''}</p>`:'<p class="small">Здесь пока нечего переносить.</p>'}
+    <h3>2. Сюда</h3>
+    ${syBtn('syPick','📂 Загрузить из файла')}<input type="file" id="syInp" style="display:none">
+    <textarea id="syIn" placeholder="или вставьте код сюда" style="${syArea}"></textarea>
+    ${syBtn('syLoad','⬇️ Загрузить код')}
+    <p id="syMsg" style="font-weight:bold;min-height:1.2em"></p>
+    ${bak&&bak.data&&Object.keys(bak.data).length?syBtn('syUndo','↩️ Вернуть прежний прогресс'):''}
+    ${syBtn('syBack','← Назад')}</div>`);
+  $('syBack').onclick=()=>{GM.page='set';menu();};
+  if(code){
+    $('syCopy').onclick=()=>{const done=()=>syMsg('Код скопирован.'),old=()=>{const a=$('syOut');a.focus();a.select();a.setSelectionRange(0,code.length);
+        if(document.execCommand('copy'))done();else syMsg('Выделите код в поле и скопируйте вручную.');};
+      if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(code).then(done,old);else old();};
+    $('syFile').onclick=()=>{const name='kabinet_save_'+new Date().toISOString().slice(0,10)+'.txt';
+      const dl=()=>{const a=document.createElement('a'),u=URL.createObjectURL(new Blob([code],{type:'text/plain'}));a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000);syMsg('Файл '+name+' сохранён в загрузки.');};
+      let f=null;try{f=new File([code],name,{type:'text/plain'});}catch(e){}
+      /* на телефоне — меню «Поделиться»: Файлы, AirDrop, Telegram */
+      if(f&&matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[f]}))
+        navigator.share({files:[f]}).then(()=>syMsg('Файл отправлен.'),e=>{if(e.name!=='AbortError')dl();});
+      else dl();};
+  }
+  $('syPick').onclick=()=>$('syInp').click();
+  $('syInp').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+    if(f.size>3e6){syMsg('Это не файл сохранения.');return;}
+    const r=new FileReader();r.onload=()=>syAsk(r.result);r.onerror=()=>syMsg('Не удалось прочитать файл.');r.readAsText(f);};
+  $('syLoad').onclick=()=>syAsk($('syIn').value);
+  if($('syUndo'))$('syUndo').onclick=()=>syConfirm({t:bak.t,data:bak.data},'Вернуть прогресс, который был до загрузки?',true);
+}
+async function syAsk(text){try{syConfirm(await syRead(text),'Загрузить это сохранение?');}catch(e){syMsg(e.message);}}
+function syConfirm(s,title,exact){
+  showOv(`<div class="card"><h2>${title}</h2>
+    <p><b>Сейчас на этом устройстве</b><br>${syInfo(syGet)}</p>
+    <p><b>Будет загружено</b> (от ${syDate(s.t)})<br>${syInfo(k=>s.data[k]!=null?s.data[k]:exact?null:syGet(k))}</p>
+    <p class="small">Прежний прогресс запомнится, его можно вернуть кнопкой на этой же странице.</p>
+    <p id="syMsg" style="font-weight:bold"></p>
+    ${syBtn('syYes','✅ Да, загрузить')}${syBtn('syNo','✖️ Отмена')}</div>`);
+  $('syNo').onclick=()=>syOpen();$('syYes').onclick=()=>syWrite(s.data,exact);
+}
 
 
 </script>

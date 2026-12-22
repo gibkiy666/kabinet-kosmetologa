@@ -10246,6 +10246,106 @@ const _dHome26=dHome;dHome=function(){const c=stNext();if(c)return stShow(c,dHom
 const _wLap26=wLaptop;wLaptop=function(){_wLap26();const a=$('lBk');if(a&&!$('lSty')){a.insertAdjacentHTML('beforebegin',btn('lSty','📖 Сюжет по главам','Герои, решения, отношения.'));$('lSty').onclick=()=>stScreen(wLaptop);}};
 ACH.push(['st3','📖','Первые главы','Пройти 3 главы сюжета.',()=>Object.keys(sty().done).length>=3],['st10','📚','Читатель судьбы','Пройти 10 глав сюжета.',()=>Object.keys(sty().done).length>=10],['stHon','⚖️','Совесть чиста','Дойти до 4 очков честности.',()=>sty().rel.hon>=4],['stFin','🌅','Год спустя','Дойти до финала сюжета.',()=>!!sty().f.finale]);
 
+/* ================= v29: обустройство дома и клиники ================= */
+/* Предметы — цифры на сетке карты ('1'..'8'), поэтому коллизии, 2D и 3D работают как у остальной мебели. Новый предмет = запись в DEC + модель в dcModel3 + (по желанию) действие в dcAct. */
+const DEC={
+ '1':{n:'Растение',ic:'🪴',pr:40,pt:1,where:'hc',top:'#4f9e5a',l:'#8a5f3c',r:'#6d4a2e',h:16},
+ '2':{n:'Торшер',ic:'💡',pr:60,pt:1,where:'hc',top:'#ffe9a8',l:'#d8c58a',r:'#c2b074',h:46},
+ '3':{n:'Аквариум',ic:'🐠',pr:160,pt:2,where:'hc',top:'#9fd8ff',l:'#5aa6d6',r:'#4a92c0',h:26},
+ '4':{n:'Кресло',ic:'🛋️',pr:90,pt:1,where:'hc',top:'#d98a5f',l:'#b86f48',r:'#a35f3c',h:14},
+ '5':{n:'Телевизор',ic:'📺',pr:220,pt:2,where:'hc',top:'#2d3a40',l:'#232e33',r:'#1b2428',h:30},
+ '6':{n:'Кулер с водой',ic:'🚰',pr:80,pt:1,where:'c',top:'#cfe9f7',l:'#b3d2e3',r:'#9fc0d2',h:34},
+ '7':{n:'Стенд «Уход за кожей»',ic:'🪧',pr:100,pt:1,where:'c',top:'#f7efe0',l:'#d8ccb4',r:'#c4b89f',h:44},
+ '8':{n:'Гитара',ic:'🎸',pr:140,pt:1,where:'h',top:'#c7894f',l:'#a76d38',r:'#8f5c2d',h:30}};
+const DCFIX={B:'🛏',K:'☕',F:'🧊',S:'📚',T:'💻',w:'🛋',A:'🚪',D:'🚪',k:'🛏',n:'🚿',h:'🪑',N:'📌',f:'🛋',L:'💡',Z:'⚙️',c:'🛏',q:'🪑',R:'🗂',g:'🌿',E:'🚪'};
+function dcD(){if(!D.dc)D.dc={home:[],clinic:[],pts:0,hd:0,cd:0,r1:0,r2:0,used:{d:0,s:{}}};return D.dc;}
+function dcCnt(){const d=dcD();return d.home.length+d.clinic.length;}
+function dcPts(id){return dcD()[id].reduce((s,[,,c])=>s+(DEC[c]?DEC[c].pt:0),0);}
+function dcOk(c,id){const w=DEC[c].where;return w.includes(id==='home'?'h':'c');}
+/* на карту: wLoad уже построил WS.grid, добавляем купленное */
+const _wLoad27=wLoad;wLoad=function(id){_wLoad27.apply(this,arguments);if(id!=='home'&&id!=='clinic')return;
+ for(const [x,y,c] of dcD()[id]){if(WS.grid[y]&&WS.grid[y][x]==='.'){WS.grid[y][x]=c;WS.objs.push({k:x+y,ch:c,x,y});}}
+ WS.objs.sort((a,b)=>a.k-b.k);G3V.key='';};
+for(const id of ['home','clinic'])for(const c in DEC)WOBJ[id][c]=[DEC[c].n,DEC[c].h,DEC[c].top,DEC[c].l,DEC[c].r];
+/* 2D: мелкие детали */
+const _wDrawObj27=wDrawObj;wDrawObj=function(c,ch,x,y,now){_wDrawObj27.apply(this,arguments);if(!DEC[ch]||(WS.id!=='home'&&WS.id!=='clinic'))return;
+ const [a,b]=iso(x+.5,y+.5),h=DEC[ch].h;
+ if(ch==='1'){c.fillStyle='#4f9e5a';for(let i=0;i<6;i++){c.beginPath();c.ellipse(a+Math.cos(i*1.1)*7,b-h-8-(i%3)*5,5,9,i*.6,0,7);c.fill();}}
+ else if(ch==='2'){c.fillStyle='rgba(255,230,160,.35)';c.beginPath();c.arc(a,b-h-4,12,0,7);c.fill();c.fillStyle='#8a8a8a';c.fillRect(a-1,b-h,2,h);}
+ else if(ch==='3'){c.fillStyle='#e8863a';c.beginPath();c.ellipse(a+Math.sin(now/700+x)*5,b-h/2-6,3.5,2,0,0,7);c.fill();c.fillStyle='#f0c24b';c.beginPath();c.ellipse(a-Math.sin(now/900+y)*6,b-h/2-1,3,1.8,0,0,7);c.fill();}
+ else if(ch==='5'){c.fillStyle='#7fd1c6';c.fillRect(a-9,b-h-12,18,10);}
+ else if(ch==='6'){c.fillStyle='#bfe6fa';c.fillRect(a-5,b-h-12,10,12);}
+ else if(ch==='7'){c.fillStyle='#1f8f85';c.fillRect(a-8,b-h-14,16,3);c.fillStyle='#d0504a';c.fillRect(a-8,b-h-8,10,3);}};
+/* 3D */
+function dcModel3(k,ch,x,y,B){const cx=x+.5,cz=y+.5,ry=g3Back(x,y)+Math.PI;k.at(cx,0,cz,ry);
+ switch(ch){
+ case '1':k.add(g3P.cyl(.2,.15,.3,12),'#b5653c',0,.15,0);k.add(g3P.cyl(.2,.2,.03,12),'#6d4a2e',0,.3,0);k.add(g3P.cyl(.02,.02,.4,6),'#5c7f3a',0,.5,0);
+  for(let i=0;i<6;i++){const a=i*1.05;k.add(g3P.sph(.15,8),i%2?'#4f9e5a':'#3f8a4c',Math.cos(a)*.14,.62+(i%3)*.12,Math.sin(a)*.14,{sy:1.3});}return;
+ case '2':k.add(g3P.cyl(.16,.18,.04,14),G3W.ink,0,.02,0);k.add(g3P.cyl(.015,.015,1.4,6),G3W.ink,0,.72,0);k.add(g3P.cyl(.14,.24,.3,14),'#ffe9b5',0,1.5,0,{bin:'glow'});B.lamps.push([cx,1.5,cz,'#ffd9a0']);return;
+ case '3':k.rb('#6d4a2e',0,.3,0,.9,.6,.45,.03);k.box('#7ec4ea',0,.88,0,.82,.5,.38,{bin:'glow'});k.box('#e8d9a8',0,.66,0,.82,.05,.38);k.add(g3P.sph(.05,8),'#e8863a',-.15,.88,0,{sx:1.6});k.add(g3P.sph(.04,8),'#f0c24b',.18,.98,.05,{sx:1.5});k.add(g3P.sph(.04,8),'#ffffff',.05,.78,-.04,{sx:1.5});k.box('#3f8a4c',-.3,.78,.1,.04,.2,.04);B.lamps.push([cx,1,cz,'#9fd8ff']);return;
+ case '4':k.rb('#b86f48',0,.25,0,.8,.3,.8,.08);k.rb('#d98a5f',0,.42,0,.68,.12,.62,.06);k.rb('#b86f48',0,.65,.34,.8,.62,.14,.07);k.rb('#a35f3c',-.4,.45,0,.12,.34,.8,.05);k.rb('#a35f3c',.4,.45,0,.12,.34,.8,.05);return;
+ case '5':k.rb('#6d4a2e',0,.2,0,1.0,.4,.4,.03);k.rb('#232e33',0,.78,0,1.0,.58,.08,.02);k.box('#7fd1c6',0,.78,-.05,.9,.48,.01,{bin:'glow'});k.box('#232e33',0,.46,0,.06,.1,.06);return;
+ case '6':k.rb('#e7eef2',0,.4,0,.34,.8,.34,.04);k.add(g3P.cyl(.14,.14,.4,12),'#bfe6fa',0,.98,0);k.box('#3f9ad8',-.06,.62,-.18,.05,.05,.03);k.box('#d9443f',.06,.62,-.18,.05,.05,.03);return;
+ case '7':k.box('#8a8f93',-.3,.5,0,.04,1.0,.04);k.box('#8a8f93',.3,.5,0,.04,1.0,.04);k.rb('#f7efe0',0,1.05,0,.76,.6,.05,.02);k.box('#1f8f85',0,1.25,-.03,.6,.1,.01);k.box('#d0504a',-.15,1.05,-.03,.3,.06,.01);k.box('#9fb8d8',0,.92,-.03,.5,.06,.01);return;
+ case '8':k.rb('#6d4a2e',0,.04,.0,.4,.08,.3,.02);k.add(g3P.cyl(.14,.15,.06,14),'#a76d38',0,.3,0,{rx:Math.PI/2,sz:1.2});k.add(g3P.cyl(.12,.13,.1,14),'#c7894f',0,.55,0,{sz:.9});k.box('#2a1d16',0,.78,0,.05,.4,.03);return;}}
+const _g3Furn27=g3Furn;g3Furn=function(k,ch,x,y,B){if(DEC[ch]&&(WS.id==='home'||WS.id==='clinic'))return dcModel3(k,ch,x,y,B);return _g3Furn27.apply(this,arguments);};
+/* действия */
+function dcUse(key,f){const u=dcD().used;if(u.d!==D.day){u.d=D.day;u.s={};}if(u.s[key]){wSay(WS.pl,'Сегодня уже хватит.',2);return;}u.s[key]=1;f();dSave();wHud();}
+function dcAct(ch,x,y){const home=WS.id==='home',ev=D.phase==='evening',key=ch+x+y;
+ if(ch==='1')return {l:'Полить растение',f:()=>dcUse(key,()=>{D.mood+=1;wSay(WS.pl,'Растёт, красавец!',2);})};
+ if(ch==='2')return {l:'Торшер',f:()=>wSay(WS.pl,'Тёплый свет — сразу уютнее.',2.5)};
+ if(ch==='3')return {l:'Покормить рыбок',f:()=>dcUse(key,()=>{D.mood+=2;wSay(WS.pl,'Рыбки довольны, и я тоже.',2.5);})};
+ if(ch==='4')return {l:'Присесть в кресло',f:()=>dcUse(key,()=>{D.energy+=3;wSay(WS.pl,'Пять минут тишины…',2.5);})};
+ if(ch==='5')return home?{l:ev?'Включить сериал':'Телевизор',f:()=>{if(!ev){wSay(WS.pl,'Сериал — вечером, после дел.',2.5);return;}dcUse(key,()=>{D.mood+=6;D.energy-=4;wSay(WS.pl,'Ещё одну серию — и спать.',2.5);});}}:{l:'Телевизор',f:()=>wSay(WS.pl,'В холле идут ролики о здоровье кожи.',2.5)};
+ if(ch==='6')return {l:'Выпить воды',f:()=>dcUse(key,()=>{D.energy+=2;wSay(WS.pl,'Вода — это тоже отдых.',2);})};
+ if(ch==='7')return {l:'Стенд «Уход за кожей»',f:()=>wSay(WS.pl,pick(['Стенд для пациентов: «Солнцезащитный крем — каждый день».','Стенд: «Не лечите сыпь по советам из интернета — приходите на приём».']),3)};
+ if(ch==='8')return {l:ev?'Поиграть на гитаре':'Гитара',f:()=>{if(!ev){wSay(WS.pl,'Поиграю вечером.',2);return;}dcUse(key,()=>{D.mood+=6;D.energy-=3;wSay(WS.pl,'Три аккорда — и на душе легче.',2.5);});}};
+ return null;}
+const _wObjAct27=wObjAct;wObjAct=function(ch,x,y){if(DEC[ch]&&(WS.id==='home'||WS.id==='clinic'))return dcAct(ch,x,y);return _wObjAct27.apply(this,arguments);};
+/* ежедневные бонусы уюта */
+const _wHome27=wHome;wHome=function(){_wHome27.apply(this,arguments);const d=dcD(),p=dcPts('home');if(p>0&&d.hd!==D.day){d.hd=D.day;const b=Math.min(6,Math.floor(p/2)+1);D.mood+=b;dSave();toast(`🏡 Дома уютно: +${b} к настроению`,'good',2200);wHud();}};
+const _wClinic27=wClinic;wClinic=function(){_wClinic27.apply(this,arguments);if(D.stage!=='clinic')return;const d=dcD(),p=dcPts('clinic');if(p>0&&d.cd!==D.day){d.cd=D.day;const b=Math.min(4,Math.floor(p/2)+1);D.mood+=b;let t=`🏥 В клинике уютно: +${b} к настроению`;
+ if(p>=6&&!d.r1){d.r1=1;D.rep+=1;t+=' · +1 к репутации';}if(p>=12&&!d.r2){d.r2=1;D.rep+=1;t+=' · +1 к репутации';}dSave();toast(t,'good',2800);wHud();}};
+/* проверка расстановки: не запирать проходы и подходы к мебели */
+function dcCheck(id,x,y,c){const m=WMAPS[id],g=m.rows.map(r=>[...r]);for(const [a,b,ch] of dcD()[id])g[b][a]=ch;
+ if(g[y][x]!=='.')return 'Клетка занята.';
+ if(id==='home'&&[[3,2],[8,6]].some(p=>p[0]===x&&p[1]===y))return 'Здесь нужен проход.';
+ if(id==='clinic'&&(y>5||y<1||(y===5&&[4,10,15].includes(x))))return 'Здесь нужен проход: ставьте мебель в кабинетах.';
+ const reach=(gr)=>{const st=id==='home'?[8,6]:[16,9],seen=new Set([st[1]*100+st[0]]),q=[st];while(q.length){const [a,b]=q.shift();for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=a+dx,ny=b+dy;if(!gr[ny]||gr[ny][nx]!=='.'||seen.has(ny*100+nx))continue;seen.add(ny*100+nx);q.push([nx,ny]);}}return seen;};
+ const open=(gr,sn,cx,cy)=>[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>sn.has((cy+dy)*100+cx+dx));
+ const s0=reach(g);const g2=g.map(r=>r.slice());g2[y][x]=c;const s1=reach(g2);let free=0;g.forEach(r=>r.forEach(t=>{if(t==='.')free++;}));
+ if(s1.size!==free-1)return 'Так вы перекроете проход.';
+ for(let j=0;j<g.length;j++)for(let i=0;i<g[j].length;i++){const t=g[j][i];if(t==='.'||t==='#'||t==='D'||t==='E')continue;if(open(g,s0,i,j)&&!open(g2,s1,i,j))return 'Нельзя загораживать подход к мебели.';}
+ return '';}
+/* экран обустройства */
+const DCS={id:'home',sel:'1',msg:''};
+function dcScreen(back){const d=dcD(),cl=D.stage==='clinic';if(DCS.id==='clinic'&&!cl)DCS.id='home';const id=DCS.id,m=WMAPS[id],g=m.rows.map(r=>[...r]);for(const [a,b,ch] of d[id])g[b][a]=ch;
+ const cs=Math.min(28,Math.floor((Math.min(innerWidth,520)-56)/g[0].length));
+ let tbl='';g.forEach((row,y)=>{tbl+='<tr>';row.forEach((t,x)=>{let bg='#e9d3b4',tx='',cur='pointer';
+  if(t==='#'){bg='#4b5b5f';cur='default';}else if(DEC[t]){bg='#ffe9a8';tx=DEC[t].ic;}else if(t!=='.'){bg='#c9d3d6';tx=DCFIX[t]||'▪';cur='default';}else{const bad=id==='clinic'&&(y>5||y<1);if(bad){bg='#dbe5e3';cur='default';}}
+  tbl+=`<td data-x="${x}" data-y="${y}" style="width:${cs}px;height:${cs}px;background:${bg};text-align:center;font-size:${Math.floor(cs*.62)}px;cursor:${cur};border:1px solid rgba(0,0,0,.08);padding:0">${tx}</td>`;});tbl+='</tr>';});
+ const items=Object.keys(DEC).filter(c=>dcOk(c,id)).map(c=>`<button class="pbtn" data-c="${c}" style="${DCS.sel===c?'outline:3px solid #2fa596':''}"><b>${DEC[c].ic} ${DEC[c].n} · ${DEC[c].pr} 💰</b>Уют +${DEC[c].pt}</button>`).join('');
+ const p=dcPts(id);
+ dShow(`<div class="card"><h2>🛋 Обустройство</h2>
+  <div class="row">${['home',...(cl?['clinic']:[])].map(k=>`<button class="btn ${k===id?'':'alt'}" data-t="${k}">${k==='home'?'🏠 Дом':'🏥 Клиника'}</button>`).join('')}</div>
+  <p class="small">💰 <b>${D.money}</b> · уют: <b>${p}</b> · ${id==='home'?'каждое утро дома даёт бонус к настроению':'в начале смены — бонус к настроению, при 6 и 12 очках уюта +1 к репутации (один раз)'}.${cl||id==='home'?'':''}</p>
+  <p class="small">Выберите предмет, потом нажмите на пустую клетку плана. Нажмите на свой предмет — он вернётся в продажу за 70% цены.</p>
+  <div style="overflow:auto;text-align:center"><table style="border-collapse:collapse;margin:6px auto">${tbl}</table></div>
+  <p class="small" id="dcM" style="min-height:18px;color:#c0392b">${DCS.msg}</p>${items}
+  <div class="row"><button class="btn alt" id="dcB">← Назад</button></div>${cl?'':'<p class="small">Клинику можно обставлять после открытия своей клиники.</p>'}</div>`);
+ DCS.msg='';
+ document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{DCS.id=b.dataset.t;dcScreen(back);});
+ document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{DCS.sel=b.dataset.c;dcScreen(back);});
+ document.querySelectorAll('td[data-x]').forEach(td=>td.onclick=()=>{const x=+td.dataset.x,y=+td.dataset.y,t=g[y][x];
+  if(DEC[t]){const i=d[id].findIndex(a=>a[0]===x&&a[1]===y);if(i>=0){d[id].splice(i,1);D.money+=Math.round(DEC[t].pr*.7);dSave();DCS.msg='Предмет продан за '+Math.round(DEC[t].pr*.7)+' 💰.';dcScreen(back);}return;}
+  if(t!=='.')return;const c=DCS.sel,it=DEC[c];if(!it)return;
+  if(D.money<it.pr){DCS.msg='Не хватает денег.';dcScreen(back);return;}
+  const e=dcCheck(id,x,y,c);if(e){DCS.msg=e;dcScreen(back);return;}
+  D.money-=it.pr;d[id].push([x,y,c]);dSave();DCS.msg='';toast(it.ic+' '+it.n+' куплено','good',1200);dcScreen(back);});
+ $('dcB').onclick=back;}
+const _wLap27=wLaptop;wLaptop=function(){_wLap27();const a=$('lBk');if(a&&!$('lDc')){a.insertAdjacentHTML('beforebegin',btn('lDc','🛋 Обустройство','Купить и расставить мебель дома'+(D.stage==='clinic'?' и в клинике.':'.')));$('lDc').onclick=()=>dcScreen(wLaptop);}};
+ACH.push(['dc3','🪴','Свой уголок','Купить 3 предмета обстановки.',()=>dcCnt()>=3],['dc8','🏡','Уютный дом','Расставить 8 предметов.',()=>dcCnt()>=8],['dc15','🛋️','Дизайнер','Расставить 15 предметов.',()=>dcCnt()>=15]);
+
 
 </script>
 <script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}</script>

@@ -6788,9 +6788,9 @@ function wSetup(){if($('wld'))return;const st=$('stage');const cv=document.creat
   const hud=document.createElement('div');hud.id='whud';hud.style.cssText='position:absolute;inset:0;z-index:4;pointer-events:none;display:none;font-size:13px';st.insertBefore(hud,$('toast'));
   let down=null;cv.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY,performance.now()];});
   cv.addEventListener('pointerup',e=>{if(!down)return;const d=Math.hypot(e.clientX-down[0],e.clientY-down[1]);down=null;if(d<14)wTap(e);});
-  addEventListener('keydown',e=>{if(!WS.on)return;const k=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','ц','ф','ы','в'].includes(k)){WS.keys[k]=1;e.preventDefault();}
+  addEventListener('keydown',e=>{if(!WS.on)return;const k=e.key.toLowerCase();if(/^(INPUT|TEXTAREA)$/.test(e.target.tagName||''))return;const kd=WKEY[e.code];if(kd&&!e.ctrlKey&&!e.metaKey&&!e.altKey){WS.keys[kd]=1;e.preventDefault();}
     if(k==='e'||k===' '||k==='enter'||k==='у'){e.preventDefault();wAct();}});
-  addEventListener('keyup',e=>{delete WS.keys[e.key.toLowerCase()];});addEventListener('resize',()=>{if(WS.on)wResize();});}
+  addEventListener('keyup',e=>{delete WS.keys[WKEY[e.code]];});addEventListener('blur',()=>{WS.keys={};});addEventListener('resize',()=>{if(WS.on)wResize();});}
 function wResize(){const cv=$('wld'),r=cv.getBoundingClientRect();WS.dpr=Math.min(1.5,devicePixelRatio||1);cv.width=Math.max(1,r.width*WS.dpr|0);cv.height=Math.max(1,r.height*WS.dpr|0);WS.zoom=Math.max(.75,Math.min(1.35,r.width/(TW*7.2)));}
 function wLoad(id){const m=WMAPS[id];WS.id=id;WS.map=m;WS.grid=m.rows.map(r=>[...r]);WS.static=wBake(id);WS.fade=1;WS.objs=[];WS.grid.forEach((r,y)=>r.forEach((ch,x)=>{if(ch!=='.'&&ch!=='#'||(ch==='#'&&x>0&&y>0))WS.objs.push({k:x+y+(ch==='#'?.2:0),ch,x,y});}));WS.objs.sort((a,b)=>a.k-b.k);}
 function wShow(){wSetup();hideOv();WS.on=true;$('wld').style.display='block';$('whud').style.display='block';for(const id of ['step','bar'])if($(id))$(id).style.display='none';dTop();$('ptitle').textContent=`${WD[wd()]} · день ${D.day}`;wResize();wHud();if(!WS.raf){let last=performance.now();const f=now=>{if(!WS.on){WS.raf=0;return;}const dt=Math.min(.05,(now-last)/1000);last=now;wStep(dt,now);wDraw(now);WS.raf=requestAnimationFrame(f);};WS.raf=requestAnimationFrame(f);}}
@@ -6844,9 +6844,16 @@ function wBub(c,n){if(!n.bub||n.bub.until<WS.t)return;const [a,b]=iso(n.fx+.5,n.
   const w=Math.max(...L.map(l=>c.measureText(l).width))+12,h=L.length*13+8,x=a-w/2,y=b-(n.sit?68:80)-h;c.fillStyle=n.role==='pl'?'#e7f7f4':'#fff';c.strokeStyle=n.role==='pl'?'#1f8f85':'#c06666';c.lineWidth=1.2;
   c.beginPath();c.roundRect(x,y,w,h,7);c.fill();c.stroke();c.beginPath();c.moveTo(a-4,y+h);c.lineTo(a,y+h+6);c.lineTo(a+4,y+h);c.fill();c.fillStyle='#1d2b2a';L.forEach((l,i)=>c.fillText(l,x+6,y+15+i*13));c.restore();}
 /* ---------- цикл ---------- */
+/* клавиши и джойстик — относительно ЭКРАНА: вверх = от камеры, с учётом её поворота; 8 направлений */
+function wKeyDir(){const k=WS.keys,v=typeof JOYS!=='undefined'&&JOYS.v;let sx=v?v[0]:(k.right?1:0)-(k.left?1:0),sy=v?v[1]:(k.down?1:0)-(k.up?1:0);if(!sx&&!sy)return null;
+  const a=Math.PI/4+(typeof G3V!=='undefined'&&g3On()?G3V.yaw:0),x=Math.cos(a)*sx+Math.sin(a)*sy,y=-Math.sin(a)*sx+Math.cos(a)*sy,q=Math.round(Math.atan2(y,x)/(Math.PI/4))*Math.PI/4;return [Math.round(Math.cos(q)),Math.round(Math.sin(q))];}
+/* шаг в клетку; если по диагонали нельзя — скользим вдоль стены, дверной проём в приоритете */
+function wKeyStep(px,py,dx,dy){const X=dx&&wFree(px+dx,py),Y=dy&&wFree(px,py+dy);if(!dx||!dy)return X?[px+dx,py]:Y?[px,py+dy]:null;
+  if(X&&Y&&wFree(px+dx,py+dy))return [px+dx,py+dy];if(X&&Y){const door=wTile(px-1,py+dy)==='#'&&wTile(px+1,py+dy)==='#';return door?[px,py+dy]:[px+dx,py];}return X?[px+dx,py]:Y?[px,py+dy]:null;}
+const WKEY={KeyW:'up',ArrowUp:'up',KeyS:'down',ArrowDown:'down',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right'};
 function wStep(dt,now){WS.t+=dt;const pl=WS.pl;if(!pl)return;
-  if(!pl.path.length){const k=WS.keys;let dx=0,dy=0;if(k.w||k.arrowup||k['ц'])dy=-1;else if(k.s||k.arrowdown||k['ы'])dy=1;else if(k.a||k.arrowleft||k['ф'])dx=-1;else if(k.d||k.arrowright||k['в'])dx=1;
-    if(dx||dy){const nx=Math.round(pl.fx)+dx,ny=Math.round(pl.fy)+dy;if(wFree(nx,ny)){pl.path=[[nx,ny]];pl.cb=null;}else{pl.dir=(dx-dy)>0?1:-1;}}}
+  const kd=wKeyDir();if(kd){if(pl.path.length>1&&!wInviting){pl.path.length=1;pl.cb=null;}
+    if(!pl.path.length){const s=wKeyStep(Math.round(pl.fx),Math.round(pl.fy),kd[0],kd[1]);if(s){pl.path=[s];pl.cb=null;}else pl.dir=(kd[0]-kd[1])>0?1:-1;}}
   for(const n of [pl,...WS.npc])wStepActor(n,dt);
   WS.npc=WS.npc.filter(n=>!n.gone);
   /* болтовня в очереди */
@@ -7615,14 +7622,14 @@ function joyMount(){if(!$('whud')||$('joy')||!joyTouch()||D.joyOff)return;
   $('whud').insertAdjacentHTML('beforeend',`<div id="joy" style="position:absolute;left:14px;bottom:78px;width:112px;height:112px;border-radius:50%;background:rgba(14,36,34,.35);border:2px solid rgba(255,255,255,.35);pointer-events:auto;touch-action:none">
    <div id="joyK" style="position:absolute;left:36px;top:36px;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.75);box-shadow:0 2px 8px rgba(0,0,0,.3)"></div></div>`);
   const el=$('joy'),k=$('joyK');
-  const set=d=>{for(const c of ['w','a','s','d'])delete WS.keys[c];if(d)WS.keys[d]=1;JOYS.dir=d;};
+  const set=v=>{JOYS.v=v;};
   const move=e=>{const r=el.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let jx=e.clientX-cx,jy=e.clientY-cy;const L=Math.hypot(jx,jy),M=40;if(L>M){jx=jx/L*M;jy=jy/L*M;}
-    k.style.left=(36+jx)+'px';k.style.top=(36+jy)+'px';if(L<12){set(null);return;}const gx=jx+jy*2,gy=jy*2-jx;set(Math.abs(gx)>Math.abs(gy)?(gx>0?'d':'a'):(gy>0?'s':'w'));};
+    k.style.left=(36+jx)+'px';k.style.top=(36+jy)+'px';if(L<12){set(null);return;}set([jx,jy]);};
   el.addEventListener('pointerdown',e=>{JOYS.id=e.pointerId;el.setPointerCapture(e.pointerId);move(e);e.stopPropagation();});
   el.addEventListener('pointermove',e=>{if(JOYS.id===e.pointerId)move(e);});
   const end=e=>{if(JOYS.id!==e.pointerId)return;JOYS.id=null;set(null);k.style.left='36px';k.style.top='36px';};el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);}
-const _wHud12=wHud;wHud=function(){if(JOYS.id!=null){JOYS.id=null;for(const c of ['w','a','s','d'])delete WS.keys[c];}_wHud12();joyMount();};
-const _wHide12=wHide;wHide=function(){for(const c of ['w','a','s','d'])delete WS.keys[c];_wHide12();};
+const _wHud12=wHud;wHud=function(){JOYS.id=null;JOYS.v=null;_wHud12();joyMount();};
+const _wHide12=wHide;wHide=function(){JOYS.id=null;JOYS.v=null;WS.keys={};_wHide12();};
 /* шаги: короткий мягкий шум, разный на улице и в помещении */
 let stepT=0,stepAlt=0;
 const _wStep12=wStep;wStep=function(dt,now){_wStep12(dt,now);const pl=WS.pl;if(!pl||!pl.moving||D.stepOff){stepT=0;return;}stepT-=dt;

@@ -1,5 +1,5 @@
-// v27: экстренные случаи на время — 9 неотложных состояний, 3D-палата, укладка, памятки
-const V='kabinet-v27';
+// v28: сюжет по главам — 15 глав, выбор с последствиями, возвращающиеся пациенты
+const V='kabinet-v28';
 const FILES=['./','./index.html','./manifest.json','./icons/icon-192.png','./icons/icon-512.png','./icons/maskable-512.png','./icons/apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()));});
